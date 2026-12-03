@@ -36,7 +36,12 @@ const app = express();
 app.set('trust proxy', 1); // Render / Railway ada di belakang proxy
 app.use(cors({ exposedHeaders: ['X-Audio-Title', 'X-Audio-Duration'] }));
 app.use(express.json({ limit: '100kb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html'))
+  ? path.join(__dirname, 'public')
+  : fs.existsSync(path.join(__dirname, '..', 'frontend', 'index.html'))
+    ? path.join(__dirname, '..', 'frontend')
+    : path.join(__dirname, 'public');
+app.use(express.static(PUBLIC_DIR));
 
 // Encoder OGG Vorbis (wasm-media-encoders) disajikan dari node_modules supaya tidak tergantung CDN
 try {
