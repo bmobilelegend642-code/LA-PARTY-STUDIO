@@ -49,7 +49,7 @@ const safeUnlink=p=>{try{if(p&&fs.existsSync(p))fs.unlinkSync(p);}catch(_){}};
 const clip=(s,n)=>Array.from(String(s||'')).slice(0,n).join('');
 function findCookiesFile(){const cands=[process.env.COOKIES_FILE,'/etc/secrets/cookies.txt',path.join(__dirname,'cookies.txt')].filter(Boolean);for(const p of cands){try{if(fs.existsSync(p))return p;}catch(_){}}return null;}
 function atempoChain(speed){speed=Number(speed)||1;if(speed===1)return [];const out=[];let r=speed;while(r>2){out.push(2);r/=2;}while(r<0.5){out.push(0.5);r/=0.5;}out.push(Number(r.toFixed(4)));return out;}
-function ffprobeDuration(file){return new Promise((res,rej)=>{execFile(FFPROBE_BIN,['-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',file],{timeout:30000},(e,stdout)=>{if(e)return rej(e);const d=parseFloat(String(stdout).trim());res(isFinite(d)?d:0;});});}
+function ffprobeDuration(file){return new Promise((res,rej)=>{execFile(FFPROBE_BIN,['-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',file],{timeout:30000},(e,stdout)=>{if(e)return rej(e);const d=parseFloat(String(stdout).trim());res(isFinite(d)?d:0);});});}
 function probeBin(bin,args){return new Promise(res=>{execFile(bin,args,{timeout:15000},(e,stdout)=>{res({ok:!e,version:String(stdout||'').trim().split('\n')[0]||'',error:e?e.message:''});});});}
 let ytdlpInfo=null;
 function probeYtdlp(){if(ytdlpInfo)return Promise.resolve(ytdlpInfo);return new Promise(resolve=>{execFile(YTDLP_BIN,['--version'],{timeout:20000},(err,stdout)=>{if(err)return resolve((ytdlpInfo={ok:false,error:'yt-dlp tidak terpasang'}));resolve((ytdlpInfo={ok:true,version:String(stdout).trim()}));});});}
