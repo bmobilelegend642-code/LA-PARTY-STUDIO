@@ -63,14 +63,15 @@ Opsi B - Kirim key sekali per job dari modal API Config. Server simpan key itu
 hanya untuk job tersebut (tidak ditampilkan lagi di GET /api/jobs).
 
 ## Alur
-1. Buka web, preview lagu di Editor (waveform hanya preview, bukan konversi)
-2. Klik "Kirim ke Server & Tinggalkan HP"
-3. Tutup tab / home. Server kerjakan di background.
-4. Buka lagi web kapan saja -> panel "Job di Server" akan polling /api/jobs
+1. Tempel tautan YouTube/SoundCloud atau pilih file audio/video. Judul diisi otomatis bila metadata tersedia.
+2. Atur opsi di bagian Studio Audio yang dapat dibuka/tutup. Default Speed 2.30x dan Amplify -4 dB; Normalize nonaktif agar Amplify diterapkan.
+3. Klik "Konversi"
+4. Tutup tab / home. Server kerjakan di background.
+5. Buka lagi web kapan saja -> panel "Riwayat Konversi" akan polling /api/jobs
    dan nunjukin progress, Asset ID, moderasi APPROVED/REJECTED, tombol download OGG.
 
 ## Upload audio/video milik sendiri atau yang berizin
-Tab **Upload File** menerima file audio dan video umum (MP4, MOV, WebM, MKV).
+Tab **File** menerima file audio dan video umum (MP4, MOV, WebM, MKV).
 Untuk video, server mengekstrak audionya lalu menjalankan konversi yang sama.
 Jika sumbernya video YouTube milikmu, unduh melalui YouTube Studio terlebih dahulu,
 lalu unggah file tersebut ke web. Web tidak mengambil audio dari URL YouTube yang
@@ -89,6 +90,7 @@ GET  /api/jobs/:id
 GET  /api/jobs/:id/download?part=1
 POST /api/jobs/:id/retry
 DELETE /api/jobs/:id
+GET  /api/media-title?url=... (judul YouTube/SoundCloud tanpa mengunduh media)
 GET  /api/health (mode: server, ffmpeg, yt-dlp, serverHasKey)
 GET  /api/auth/me
 POST /api/auth/logout
