@@ -16,8 +16,11 @@ Start: node server.js
 Wajib ada ffmpeg (sudah di render-build.sh + Dockerfile).
 
 ## Login dan akses Discord
-Semua endpoint `/api` kecuali `/api/health` dan `/api/auth/*` memerlukan sesi Discord.
+Login Discord nonaktif secara default; aplikasi tetap bisa dipakai tanpa login.
+Untuk mengaktifkannya nanti, isi `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_REDIRECT_URI`, `DISCORD_GUILD_ID`, dan `DISCORD_SESSION_SECRET`, lalu set `DISCORD_AUTH_ENABLED=true`.
+Saat `DISCORD_AUTH_ENABLED=true`, semua endpoint `/api` kecuali `/api/health` dan `/api/auth/*` memerlukan sesi Discord.
 Login hanya mengizinkan akun yang menjadi anggota guild pada `DISCORD_GUILD_ID`.
+Selama Discord nonaktif, API dapat diakses publik. Jangan gunakan mode ini untuk data atau job yang perlu dibatasi.
 Tidak perlu menambahkan bot ke server; OAuth memakai scope `identify` dan `guilds`.
 
 1. Buat aplikasi di Discord Developer Portal, buka OAuth2, lalu tambahkan redirect URL persis:
@@ -27,10 +30,11 @@ Tidak perlu menambahkan bot ke server; OAuth memakai scope `identify` dan `guild
    - `DISCORD_REDIRECT_URI=https://la-party-studio.onrender.com/auth/discord/callback`
    - `DISCORD_GUILD_ID` berupa ID server Discord yang diizinkan
    - `DISCORD_SESSION_SECRET` berupa secret acak minimal 32 karakter
+   Jangan set `DISCORD_AUTH_ENABLED=true` sampai login Discord siap digunakan.
 3. Generate session secret secara lokal dengan:
    `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
    Simpan secret di Render Environment saja; jangan kirim lewat chat atau commit ke repo.
-4. Deploy ulang, buka web, lalu pilih **Lanjutkan dengan Discord**.
+4. Saat ingin mengaktifkan login, set `DISCORD_AUTH_ENABLED=true` di Render, deploy ulang, lalu pilih **Lanjutkan dengan Discord**.
 
 Setiap anggota guild yang diizinkan dapat melihat/mengelola semua job dan dapat memakai
 `ROBLOX_API_KEY` server jika key itu dikonfigurasi. Batasi anggota guild dengan tepat.
@@ -64,6 +68,19 @@ hanya untuk job tersebut (tidak ditampilkan lagi di GET /api/jobs).
 3. Tutup tab / home. Server kerjakan di background.
 4. Buka lagi web kapan saja -> panel "Job di Server" akan polling /api/jobs
    dan nunjukin progress, Asset ID, moderasi APPROVED/REJECTED, tombol download OGG.
+
+## Upload audio/video milik sendiri atau yang berizin
+Tab **Upload File** menerima file audio dan video umum (MP4, MOV, WebM, MKV).
+Untuk video, server mengekstrak audionya lalu menjalankan konversi yang sama.
+Jika sumbernya video YouTube milikmu, unduh melalui YouTube Studio terlebih dahulu,
+lalu unggah file tersebut ke web. Web tidak mengambil audio dari URL YouTube yang
+terhalang format, login, atau perlindungan platform.
+
+File sumber, hasil konversi, dan salinan cookie sementara dihapus 90 menit setelah
+job selesai atau gagal. Riwayat job, URL/nama sumber, status, dan Asset ID tetap ada
+sampai job dihapus dari web. Job file yang medianya sudah kedaluwarsa perlu diunggah
+ulang untuk diproses kembali. Pada Render Free, filesystem tetap dapat hilang saat
+restart/deploy; gunakan Render Disk jika riwayat perlu bertahan.
 
 ## API baru
 POST /api/jobs (multipart file ATAU json url + setting)
