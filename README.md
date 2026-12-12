@@ -1,50 +1,32 @@
-# LA'PARTY STUDIO v4 - SERVER MODE (HP BOLEH DITINGGAL)
+# LA'PARTY STUDIO — Roblox Audio Uploader Pro v2
 
-## Kenapa versi lama berhenti kalau home / pindah tab?
-Versi lama: konversi OGG (OfflineAudioContext + WASM), upload, polling moderasi
-SEMUA jalan di browser HP. Begitu tab di-background, Android/iOS throttle timer,
-matiin AudioContext, dan kalau RAM mepet tab di-kill. Jadi berhenti total.
+Upload audio ke Roblox Creator Hub (akun pribadi atau Komunitas/Group) dari file, YouTube, atau SoundCloud.
+Hasil selalu **OGG Vorbis**, lagu panjang otomatis dipotong jadi beberapa part (< 7 menit & < 20 MB per part).
 
-Versi baru: browser CUMA kirim tugas (URL/file + setting) ke POST /api/jobs.
-Server yang: download yt-dlp -> ffprobe -> ffmpeg convert/split -> upload Roblox
--> poll operation -> poll moderasi. Kamu tutup tab / home / matiin HP pun server tetap jalan.
+## Struktur
+- `backend/server.js` — server Express: download (yt-dlp), konversi (ffmpeg), upload Roblox, pantau moderasi
+- `frontend/index.html` — tampilan web (disajikan server sebagai `/`)
+- `Dockerfile` — ffmpeg + yt-dlp + Node 20
 
-## Deploy
-Root Directory: backend
-Build: bash render-build.sh
-Start: node server.js
-Wajib ada ffmpeg (sudah di render-build.sh + Dockerfile).
+## Deploy di Render
+1. New → **Web Service** → pilih repo ini → **Runtime: Docker** (Root Directory dikosongkan).
+2. Selesai. Setiap push ke GitHub = build ulang otomatis (yt-dlp ikut versi terbaru).
 
-## Biar server tidak tidur (Render Free tidur setelah 15 menit tanpa request)
-1. Buka cron-job.org / UptimeRobot (gratis)
-2. Buat monitor ping https://la-party-studio.onrender.com/api/health tiap 5 menit
-3. Atau upgrade Render ke Starter (tidak tidur, disk tidak ke-reset)
+## Mode server (jalan di latar belakang)
+Di editor, saklar **"Proses di server"** aktif secara default: file dikirim sekali, lalu konversi, upload ke Roblox, dan pantau moderasi dikerjakan server. HP boleh ditinggal / pindah tab. Riwayat tersimpan di browser dan disinkronkan dengan server saat halaman dibuka.
+Matikan saklar untuk konversi di browser (harus ditunggu di layar).
 
-Catatan: Render Free filesystem ephemeral. Kalau Render restart/deploy, job yang
-belum selesai bisa hilang. Untuk produksi, pakai Render Disk atau simpan job di DB.
+Catatan:
+- API key dititipkan di server **hanya selama job berjalan** (sampai upload selesai dan moderasi final / maks 72 jam), lalu dihapus otomatis.
+- Server gratis Render tidur kalau sepi. Selama ada job berjalan, server memanggil dirinya sendiri tiap 9 menit supaya tetap bangun (memakai jatah 750 jam/bulan).
+- Tanpa Render Disk, job hilang kalau server restart/redeploy (file mentah & hasil konversi ikut hilang). Hasil yang sudah terupload ke Roblox aman. Mau tahan restart: tambahkan Disk dan mount di `/data`.
+- Batas kirim file ke server: 200 MB. Batas Roblox: 7 menit & 20 MB per audio.
 
-## Biar upload jalan walau HP ditinggal (API key harus di server)
-Opsi A - Env di Render (disarankan):
-  ROBLOX_API_KEY=...
-  ROBLOX_OWNER_TYPE=user / group
-  ROBLOX_OWNER_ID=...
-  AUTO_UPLOAD=true (tidak dipakai langsung, job default autoUpload=true)
-Opsi B - Kirim key sekali per job dari modal API Config. Server simpan key itu
-hanya untuk job tersebut (tidak ditampilkan lagi di GET /api/jobs).
+## YouTube kena "Sign in to confirm you're not a bot"
+Server cloud sering diblokir YouTube. Solusi: Render → Environment → **Secret Files** → buat file `cookies.txt` (export dari browser, pakai akun cadangan). **Jangan** commit `cookies.txt` ke GitHub. SoundCloud dan upload file tidak butuh ini.
 
-## Alur
-1. Buka web, preview lagu di Editor (waveform hanya preview, bukan konversi)
-2. Klik "Kirim ke Server & Tinggalkan HP"
-3. Tutup tab / home. Server kerjakan di background.
-4. Buka lagi web kapan saja -> panel "Job di Server" akan polling /api/jobs
-   dan nunjukin progress, Asset ID, moderasi APPROVED/REJECTED, tombol download OGG.
+## Variabel opsional (Environment)
+`DATA_DIR` (default `/data`), `MAX_AUDIO_SECONDS` (default 3600), `MAX_ACTIVE_JOBS` (default 8), `KEEPALIVE_URL` (default diambil dari `RENDER_EXTERNAL_URL`), `YTDLP_AUTO_UPDATE=0` untuk mematikan update yt-dlp saat start.
 
-## API baru
-POST /api/jobs (multipart file ATAU json url + setting)
-GET  /api/jobs
-GET  /api/jobs/:id
-GET  /api/jobs/:id/download?part=1
-POST /api/jobs/:id/retry
-DELETE /api/jobs/:id
-GET  /api/health (mode: server, ffmpeg, yt-dlp, serverHasKey)
-Legacy /api/download, /api/upload, /api/operation/:id, /api/asset/:id tetap ada.
+## Cek moderasi
+Status Reviewing → Disetujui/Ditolak diperbarui otomatis oleh server (dan tombol **Cek Moderasi** untuk memaksa cek sekarang).
