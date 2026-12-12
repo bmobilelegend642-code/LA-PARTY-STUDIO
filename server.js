@@ -1,137 +1,892 @@
 'use strict';
-/* LA'PARTY STUDIO v4 - SERVER-SIDE MODE
-   HP boleh ditinggal: download + convert (ffmpeg) + upload Roblox + pantau moderasi
-   semua jalan di server (job queue). Browser cuma kirim tugas & liat status.
-   Kalau Render Free tidur (15 menit tidak ada request), job ikut ke-pause.
-   Solusi: ping /api/health tiap 5 menit via cron-job.org / UptimeRobot, atau upgrade ke Starter.
-*/
-const express=require('express');
-const cors=require('cors');
-const multer=require('multer');
-const axios=require('axios');
-const FormData=require('form-data');
-const {spawn,execFile}=require('child_process');
-const fs=require('fs');
-const os=require('os');
-const path=require('path');
-const crypto=require('crypto');
-const {jobMediaPaths,scheduleMediaExpiry,expireJobMedia}=require('./job-media-retention');
-const PORT=process.env.PORT||3000;
-const ROBLOX_BASE=(process.env.ROBLOX_BASE||'https://apis.roblox.com').replace(/\/+$/,'');
-const YTDLP_BIN=process.env.YTDLP_BIN||'yt-dlp';
-const FFMPEG_BIN=process.env.FFMPEG_BIN||'ffmpeg';
-const FFPROBE_BIN=process.env.FFPROBE_BIN||'ffprobe';
-const MAX_AUDIO_SECONDS=Number(process.env.MAX_AUDIO_SECONDS||3600);
-const MAX_ROBLOX_BYTES=20*1024*1024;
-const MAX_PARALLEL_JOBS=Number(process.env.MAX_PARALLEL_JOBS||1);
-const DOWNLOAD_TIMEOUT_MS=Number(process.env.DOWNLOAD_TIMEOUT_MS||10*60*1000);
-const ALLOWED_HOSTS=(process.env.ALLOWED_HOSTS||'youtube.com,youtu.be,youtube-nocookie.com,soundcloud.com,snd.sc').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
-// API key server-side (opsional, biar HP tidak perlu kirim key tiap job):
-// Set di Render -> Environment: ROBLOX_API_KEY, ROBLOX_OWNER_TYPE=user|group, ROBLOX_OWNER_ID=123, AUTO_UPLOAD=true
-const ENV_API_KEY=(process.env.ROBLOX_API_KEY||'').trim();
-const ENV_OWNER_TYPE=(process.env.ROBLOX_OWNER_TYPE||'user').trim();
-const ENV_OWNER_ID=(process.env.ROBLOX_OWNER_ID||'').trim();
-const DISCORD_CLIENT_ID=(process.env.DISCORD_CLIENT_ID||'').trim();
-const DISCORD_CLIENT_SECRET=(process.env.DISCORD_CLIENT_SECRET||'').trim();
-const DISCORD_REDIRECT_URI=(process.env.DISCORD_REDIRECT_URI||'').trim();
-const DISCORD_GUILD_ID=(process.env.DISCORD_GUILD_ID||'').trim();
-const DISCORD_SESSION_SECRET=(process.env.DISCORD_SESSION_SECRET||'').trim();
-const DISCORD_AUTH_CONFIGURED=!!(DISCORD_CLIENT_ID&&DISCORD_CLIENT_SECRET&&DISCORD_REDIRECT_URI&&DISCORD_GUILD_ID&&DISCORD_SESSION_SECRET.length>=32);
-const DISCORD_AUTH_ENABLED=DISCORD_AUTH_CONFIGURED&&(process.env.DISCORD_AUTH_ENABLED||'').trim().toLowerCase()==='true';
-const FRONTEND_ORIGINS=(process.env.FRONTEND_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean);
-const TMP_DIR=path.join(process.env.TMPDIR||os.tmpdir(),'laparty-audio');
-const DATA_DIR=path.join(__dirname,'data');
-const FILES_DIR=path.join(DATA_DIR,'files');
-const JOBS_FILE=path.join(DATA_DIR,'jobs.json');
-fs.mkdirSync(TMP_DIR,{recursive:true});
-fs.mkdirSync(DATA_DIR,{recursive:true});
-fs.mkdirSync(FILES_DIR,{recursive:true});
-const app=express();
-app.set('trust proxy',1);
-app.use(cors({origin:(origin,callback)=>callback(null,!origin||FRONTEND_ORIGINS.includes(origin)),credentials:true,exposedHeaders:['X-Audio-Title','X-Audio-Duration']}));
-app.use(express.json({limit:'200kb'}));
-const PUBLIC_DIR = fs.existsSync(path.join(__dirname,'public','index.html')) ? path.join(__dirname,'public') : fs.existsSync(path.join(__dirname,'..','frontend','index.html')) ? path.join(__dirname,'..','frontend') : path.join(__dirname,'public');
-console.log('[static]',PUBLIC_DIR);
-app.use(express.static(PUBLIC_DIR));
-const stripAnsi=s=>String(s||'').replace(/\x1b\[[0-9;]*m/g,'');
-const safeUnlink=p=>{try{if(p&&fs.existsSync(p))fs.unlinkSync(p);}catch(_){}};
-const clip=(s,n)=>Array.from(String(s||'')).slice(0,n).join('');
-function findCookiesFile(){const cands=[process.env.COOKIES_FILE,'/etc/secrets/cookies.txt',path.join(__dirname,'cookies.txt')].filter(Boolean);for(const p of cands){try{if(fs.existsSync(p))return p;}catch(_){}}return null;}
-function atempoChain(speed){speed=Number(speed)||1;if(speed===1)return [];const out=[];let r=speed;while(r>2){out.push(2);r/=2;}while(r<0.5){out.push(0.5);r/=0.5;}out.push(Number(r.toFixed(4)));return out;}
-function ffprobeDuration(file){return new Promise((res,rej)=>{execFile(FFPROBE_BIN,['-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',file],{timeout:30000},(e,stdout)=>{if(e)return rej(e);const d=parseFloat(String(stdout).trim());res(isFinite(d)?d:0);});});}
-function probeBin(bin,args){return new Promise(res=>{execFile(bin,args,{timeout:15000},(e,stdout)=>{res({ok:!e,version:String(stdout||'').trim().split('\n')[0]||'',error:e?e.message:''});});});}
-let ytdlpInfo=null;
-function probeYtdlp(){if(ytdlpInfo)return Promise.resolve(ytdlpInfo);return new Promise(resolve=>{execFile(YTDLP_BIN,['--version'],{timeout:20000},(err,stdout)=>{if(err)return resolve((ytdlpInfo={ok:false,error:'yt-dlp tidak terpasang'}));resolve((ytdlpInfo={ok:true,version:String(stdout).trim()}));});});}
-function validateMediaUrl(input){let u;try{u=new URL(String(input||'').trim());}catch(_){return{error:'URL tidak valid.'};}if(!/^https?:$/.test(u.protocol))return{error:'URL harus http/https'};const host=u.hostname.toLowerCase();if(!ALLOWED_HOSTS.some(a=>host===a||host.endsWith('.'+a)))return{error:'Hanya YouTube / SoundCloud.'};return{url:u.toString()};}
-function discordImageUrl(kind,id,hash,size){if(!hash)return '';const ext=String(hash).startsWith('a_')?'gif':'png';return `https://cdn.discordapp.com/${kind}/${id}/${hash}.${ext}?size=${size}`;}
-function discordDefaultAvatarUrl(profile){let index=0;try{index=profile.discriminator&&profile.discriminator!=='0'?Number(profile.discriminator)%5:Number((BigInt(profile.id)>>22n)%6n);}catch(_){}return `https://cdn.discordapp.com/embed/avatars/${index}.png`;}
-function lookupMediaTitle(url){return new Promise((resolve,reject)=>{const args=['--no-playlist','--no-warnings','--no-progress','--skip-download','--print','%(title)s','--socket-timeout','15','--retries','1'];const cookies=findCookiesFile();if(cookies)args.push('--cookies',cookies);args.push('--',url);execFile(YTDLP_BIN,args,{timeout:25000,maxBuffer:64*1024},(error,stdout,stderr)=>{if(error)return reject(new Error(explainYtdlp(stderr||error.message)));const title=String(stdout||'').split(/\r?\n/).map(s=>s.trim()).find(Boolean);if(!title)return reject(new Error('Judul media tidak ditemukan.'));resolve(clip(title,120));});});}
-function explainYtdlp(stderr){const t=stripAnsi(stderr);if(/age-restricted/i.test(t))return 'Video dibatasi umur, butuh cookies.txt.';if(/Sign in to confirm|not a bot/i.test(t))return 'YouTube blokir server (anti-bot). Pasang cookies.txt atau pakai Upload File.';if(/Private video|Video unavailable|has been removed/i.test(t))return 'Video private / dihapus / tidak tersedia.';const l=t.split('\n').map(x=>x.trim()).filter(Boolean).reverse().find(x=>x.startsWith('ERROR:'));return clip((l||'yt-dlp gagal').replace(/^ERROR:\s*/,''),300);}
-// ---------- JOB STORE ----------
-let jobs=new Map();
-function loadJobs(){try{if(fs.existsSync(JOBS_FILE)){const arr=JSON.parse(fs.readFileSync(JOBS_FILE,'utf8')||'[]');for(const j of arr){if(j&&j.id)jobs.set(j.id,j);}}}catch(e){console.error('[jobs load]',e.message);}}
-function saveJobs(){try{const arr=[...jobs.values()].map(j=>{const {apiKey,...rest}=j;return {...rest,hasApiKey:!!apiKey};});fs.writeFileSync(JOBS_FILE,JSON.stringify(arr,null,2));}catch(e){console.error('[jobs save]',e.message);}}
+/**
+ * LA'PARTY STUDIO - Roblox Audio Uploader Pro v2 (backend)
+ *  - Serve frontend (folder ./public) + encoder MP3 (/vendor/lame.min.js)
+ *  - Download audio YouTube / SoundCloud via yt-dlp (job + polling, tanpa shell)
+ *  - Proxy upload ke Roblox Open Cloud (Assets API) + cek status operation
+ */
+const express = require('express');
+const cors = require('cors');
+const multer = require('multer');
+const axios = require('axios');
+const FormData = require('form-data');
+const { spawn, execFile } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const crypto = require('crypto');
+
+// ───────────────────────── Konfigurasi ─────────────────────────
+const PORT = process.env.PORT || 3000;
+const ROBLOX_BASE = (process.env.ROBLOX_BASE || 'https://apis.roblox.com').replace(/\/+$/, '');
+const YTDLP_BIN = process.env.YTDLP_BIN || 'yt-dlp';
+const MAX_AUDIO_SECONDS = Number(process.env.MAX_AUDIO_SECONDS || 3600); // batas durasi download (detik)
+const MAX_ROBLOX_BYTES = 20 * 1024 * 1024; // batas Roblox: 20 MB per audio
+const MAX_PARALLEL_DOWNLOADS = Number(process.env.MAX_PARALLEL_DOWNLOADS || 2);
+const DOWNLOAD_TIMEOUT_MS = Number(process.env.DOWNLOAD_TIMEOUT_MS || 10 * 60 * 1000);
+const JOB_TTL_MS = 20 * 60 * 1000;
+const ALLOWED_HOSTS = (process.env.ALLOWED_HOSTS ||
+  'youtube.com,youtu.be,youtube-nocookie.com,soundcloud.com,snd.sc')
+  .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+
+const TMP_DIR = path.join(process.env.TMPDIR || os.tmpdir(), 'laparty-audio');
+fs.mkdirSync(TMP_DIR, { recursive: true });
+
+const app = express();
+app.set('trust proxy', 1); // Render / Railway ada di belakang proxy
+app.use(cors({ exposedHeaders: ['X-Audio-Title', 'X-Audio-Duration'] }));
+app.use(express.json({ limit: '100kb' }));
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Encoder OGG Vorbis (wasm-media-encoders) disajikan dari node_modules supaya tidak tergantung CDN
+try {
+  const encRoot = path.join(path.dirname(require.resolve('wasm-media-encoders')), '..');
+  app.use('/vendor/wmenc', express.static(encRoot, { index: false, dotfiles: 'deny', maxAge: '7d' }));
+} catch (e) {
+  console.warn('[warn] wasm-media-encoders tidak ditemukan, frontend akan pakai CDN:', e.message);
+}
+
+// ───────────────────────── Util ─────────────────────────
+const stripAnsi = s => String(s || '').replace(/\x1b\[[0-9;]*m/g, '');
+const safeUnlink = p => { try { if (p) fs.unlinkSync(p); } catch (_) {} };
+const clip = (s, n) => Array.from(String(s || '')).slice(0, n).join('');
+
+function findCookiesFile() {
+  const cands = [process.env.COOKIES_FILE, '/etc/secrets/cookies.txt', path.join(__dirname, 'cookies.txt')].filter(Boolean);
+  for (const p of cands) { try { if (fs.existsSync(p)) return p; } catch (_) {} }
+  return null;
+}
+
+// rate limit sederhana (per IP)
+const hits = new Map();
+function rateLimit(max, windowMs) {
+  return (req, res, next) => {
+    const now = Date.now();
+    const key = req.ip + '|' + req.path;
+    const arr = (hits.get(key) || []).filter(t => now - t < windowMs);
+    if (arr.length >= max) {
+      return res.status(429).json({ error: 'Terlalu banyak permintaan. Coba lagi beberapa menit lagi.' });
+    }
+    arr.push(now);
+    hits.set(key, arr);
+    next();
+  };
+}
+setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (!v.some(t => now - t < 3600e3)) hits.delete(k); }, 10 * 60 * 1000).unref();
+
+// ───────────────────────── yt-dlp ─────────────────────────
+let ytdlpInfo = null; // { ok, version, jsRuntimes }
+function probeYtdlp() {
+  if (ytdlpInfo) return Promise.resolve(ytdlpInfo);
+  return new Promise(resolve => {
+    execFile(YTDLP_BIN, ['--version'], { timeout: 20000 }, (err, stdout) => {
+      if (err) return resolve((ytdlpInfo = { ok: false, error: err.code === 'ENOENT' ? 'yt-dlp tidak terpasang di server' : err.message }));
+      const version = String(stdout).trim();
+      execFile(YTDLP_BIN, ['--help'], { timeout: 20000, maxBuffer: 8 * 1024 * 1024 }, (e2, out2) => {
+        resolve((ytdlpInfo = { ok: true, version, jsRuntimes: !e2 && String(out2).includes('--js-runtimes') }));
+      });
+    });
+  });
+}
+
+// update yt-dlp saat boot (best effort) supaya selalu ikut perubahan YouTube
+let updatePromise = Promise.resolve();
+if (process.env.YTDLP_AUTO_UPDATE !== '0') {
+  updatePromise = new Promise(resolve => {
+    execFile(YTDLP_BIN, ['-U'], { timeout: 90000 }, (err, stdout) => {
+      if (!err) console.log('[yt-dlp]', stripAnsi(stdout).trim().split('\n').pop());
+      ytdlpInfo = null; // probe ulang setelah update
+      resolve();
+    });
+  });
+}
+
+function validateMediaUrl(input) {
+  let u;
+  try { u = new URL(String(input || '').trim()); } catch (_) { return { error: 'URL tidak valid.' }; }
+  if (!/^https?:$/.test(u.protocol)) return { error: 'URL harus diawali http:// atau https://' };
+  const host = u.hostname.toLowerCase();
+  if (!ALLOWED_HOSTS.some(a => host === a || host.endsWith('.' + a))) {
+    return { error: 'Hanya link YouTube / SoundCloud yang didukung.' };
+  }
+  return { url: u.toString() };
+}
+
+function explainYtdlpError(stderr) {
+  const text = stripAnsi(stderr);
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  const errLine = [...lines].reverse().find(l => l.startsWith('ERROR:')) || lines[lines.length - 1] || 'yt-dlp gagal';
+  if (/confirm your age|age-restricted|age restricted/i.test(text)) {
+    return { code: 'AGE', status: 403, error: 'Video dibatasi umur, butuh cookies.txt akun yang sudah login.' };
+  }
+  if (/Sign in to confirm|not a bot|confirm you.re not/i.test(text)) {
+    return { code: 'YT_BOT', status: 403, error: 'YouTube memblokir server (anti-bot). Pasang cookies.txt di server atau pakai Upload File / SoundCloud.' };
+  }
+  if (/Private video|Video unavailable|has been removed|This video is not available/i.test(text)) {
+    return { code: 'UNAVAILABLE', status: 404, error: 'Video tidak tersedia / private / dihapus.' };
+  }
+  if (/ffmpeg|ffprobe/i.test(text) && /not found|not installed/i.test(text)) {
+    return { code: 'FFMPEG', status: 500, error: 'ffmpeg belum terpasang di server.' };
+  }
+  return { code: 'YTDLP', status: 500, error: clip(errLine.replace(/^ERROR:\s*/, ''), 300) };
+}
+
+const jobs = new Map();
+let running = 0;
+
+function moveFile(src, dest) {
+  try { fs.renameSync(src, dest); }
+  catch (_) { fs.copyFileSync(src, dest); safeUnlink(src); }
+}
+
+// Unduh audio dengan yt-dlp → { file, title, duration }. Error dilempar dengan pesan yang sudah ramah.
+async function downloadMedia(url, id) {
+  running++;
+  let timer = null, cookieCopy = null;
+  try {
+    await updatePromise;
+    const info = await probeYtdlp();
+    if (!info.ok) throw Object.assign(new Error(info.error), { code: 'NO_YTDLP' });
+
+    const args = [
+      '--no-playlist', '--no-warnings', '--no-progress', '--no-simulate',
+      '--socket-timeout', '30', '--retries', '3',
+      '--match-filters', `!is_live & duration<=?${MAX_AUDIO_SECONDS}`,
+      '-f', 'bestaudio[ext=m4a]/bestaudio/best',
+      '--print', 'after_move:%(filepath)s<<|>>%(duration)s<<|>>%(title)s',
+      '-o', path.join(TMP_DIR, `${id}.%(ext)s`)
+    ];
+    if (info.jsRuntimes) args.push('--js-runtimes', 'node');
+
+    const cookies = findCookiesFile();
+    if (cookies) {
+      // salin dulu: yt-dlp menulis ulang file cookies, sedangkan /etc/secrets itu read-only
+      cookieCopy = path.join(TMP_DIR, `${id}.cookies.txt`);
+      fs.copyFileSync(cookies, cookieCopy);
+      args.push('--cookies', cookieCopy);
+    }
+    args.push('--', url);
+
+    let stdout = '', stderr = '';
+    await new Promise((resolve, reject) => {
+      const child = spawn(YTDLP_BIN, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+      timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch (_) {} reject(Object.assign(new Error('Download terlalu lama (timeout).'), { code: 'TIMEOUT' })); }, DOWNLOAD_TIMEOUT_MS);
+      child.stdout.on('data', d => { stdout += d; if (stdout.length > 200000) stdout = stdout.slice(-100000); });
+      child.stderr.on('data', d => { stderr += d; if (stderr.length > 200000) stderr = stderr.slice(-100000); });
+      child.on('error', reject);
+      child.on('close', code => code === 0 ? resolve() : reject(Object.assign(new Error('yt-dlp exit ' + code), { stderr })));
+    });
+
+    const printed = stdout.split('\n').map(l => l.trim()).filter(l => l.includes('<<|>>')).pop() || '';
+    const [, dur, ...titleParts] = printed.split('<<|>>');
+    const files = fs.readdirSync(TMP_DIR).filter(f => f.startsWith(id + '.') && !/\.(part|ytdl|temp|cookies\.txt)$/i.test(f));
+    if (!files.length) {
+      throw Object.assign(new Error('File audio tidak dihasilkan'), { tooLong: true, stderr });
+    }
+    return {
+      file: path.join(TMP_DIR, files[0]),
+      title: (titleParts.join('<<|>>') || '').trim(),
+      duration: dur && dur !== 'NA' ? Number(dur) : null
+    };
+  } catch (err) {
+    for (const f of fs.readdirSync(TMP_DIR)) if (f.startsWith(id + '.')) safeUnlink(path.join(TMP_DIR, f));
+    if (err.code === 'TIMEOUT' || err.code === 'NO_YTDLP') throw err;
+    if (err.tooLong) {
+      throw Object.assign(new Error(`Video tidak bisa diambil (live stream atau durasi > ${Math.round(MAX_AUDIO_SECONDS / 60)} menit).`), { code: 'TOO_LONG' });
+    }
+    const x = explainYtdlpError(err.stderr || err.message);
+    throw Object.assign(new Error(x.error), { code: x.code });
+  } finally {
+    clearTimeout(timer);
+    safeUnlink(cookieCopy);
+    running--;
+  }
+}
+
+function startDownloadJob(url, ip) {
+  const id = crypto.randomBytes(8).toString('hex');
+  const job = { id, ip, status: 'running', createdAt: Date.now(), title: '', duration: null, file: null, error: null, code: null };
+  jobs.set(id, job);
+  downloadMedia(url, id).then(r => {
+    job.file = r.file; job.title = r.title; job.duration = r.duration; job.status = 'done';
+  }, err => {
+    job.status = 'error'; job.error = err.message; job.code = err.code || 'YTDLP';
+    console.error('[download]', job.code, job.error);
+  });
+  return job;
+}
+
+// bersihkan job & file lama
+setInterval(() => {
+  const now = Date.now();
+  for (const [id, job] of jobs) {
+    if (now - job.createdAt > JOB_TTL_MS) {
+      safeUnlink(job.file);
+      jobs.delete(id);
+    }
+  }
+}, 60 * 1000).unref();
+
+// ───────────────────────── Routes: health ─────────────────────────
+app.get('/api/health', async (req, res) => {
+  const y = await probeYtdlp();
+  res.json({
+    ok: true,
+    status: 'online',
+    message: "Backend LA'PARTY STUDIO aktif!",
+    ytdlp: y.ok ? y.version : false,
+    cookies: !!findCookiesFile(),
+    background: true,
+    jobs: bgJobs.size
+  });
+});
+
+// ───────────────────────── Routes: download audio ─────────────────────────
+app.post('/api/download', rateLimit(30, 10 * 60 * 1000), (req, res) => {
+  const v = validateMediaUrl(req.body && req.body.url);
+  if (v.error) return res.status(400).json({ error: v.error });
+  if (running >= MAX_PARALLEL_DOWNLOADS) {
+    return res.status(429).json({ error: 'Server lagi memproses download lain. Coba lagi sebentar.' });
+  }
+  const job = startDownloadJob(v.url, req.ip);
+  res.status(202).json({ jobId: job.id });
+});
+
+app.get('/api/download/:id', (req, res) => {
+  const job = jobs.get(req.params.id);
+  if (!job) return res.status(404).json({ error: 'Job tidak ditemukan / sudah kedaluwarsa.' });
+  res.json({
+    status: job.status,
+    title: job.title,
+    duration: job.duration,
+    error: job.error,
+    code: job.code
+  });
+});
+
+const MIME = { '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.mp4': 'audio/mp4', '.webm': 'audio/webm', '.opus': 'audio/ogg', '.ogg': 'audio/ogg', '.aac': 'audio/aac', '.wav': 'audio/wav', '.flac': 'audio/flac' };
+
+app.get('/api/download/:id/file', (req, res) => {
+  const job = jobs.get(req.params.id);
+  if (!job || job.status !== 'done' || !job.file || !fs.existsSync(job.file)) {
+    return res.status(404).json({ error: 'File tidak tersedia.' });
+  }
+  const ext = path.extname(job.file).toLowerCase();
+  res.setHeader('Content-Type', MIME[ext] || 'application/octet-stream');
+  res.setHeader('X-Audio-Title', encodeURIComponent(job.title || ''));
+  res.setHeader('X-Audio-Duration', String(job.duration == null ? '' : job.duration));
+  res.setHeader('Cache-Control', 'no-store');
+  res.sendFile(job.file, { dotfiles: 'allow' }, err => {
+    // file dibiarkan sampai TTL: bisa dipakai ulang oleh job latar belakang (sourceDownloadId)
+    if (err && !res.headersSent) res.status(500).json({ error: 'Gagal mengirim file.' });
+  });
+});
+
+// ───────────────────────── Routes: Roblox ─────────────────────────
+const upload = multer({ dest: TMP_DIR, limits: { fileSize: 30 * 1024 * 1024, files: 1 } });
+
+function explainRobloxError(status, data) {
+  const raw = data && (data.message || data.error || (Array.isArray(data.errors) && data.errors[0] && data.errors[0].message));
+  const msg = typeof raw === 'string' ? raw : (raw ? JSON.stringify(raw) : '');
+  if (status === 401 || status === 403) {
+    return `Ditolak Roblox (${status}). Cek API key: izin Assets (Read + Write), IP 0.0.0.0/0, dan pemilik key harus sama dengan User/Komunitas ID yang dipilih.${msg ? ' Detail: ' + clip(msg, 200) : ''}`;
+  }
+  if (status === 429) return 'Kena rate limit Roblox. Tunggu sebentar lalu coba lagi.';
+  return clip(msg || ('Roblox menolak upload (HTTP ' + status + ')'), 400);
+}
+
+const contentTypeFor = name => ({ '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.flac': 'audio/flac' }[path.extname(name || '').toLowerCase()] || 'audio/mpeg');
+
+const robloxErr = (status, data) => Object.assign(new Error(explainRobloxError(status, data)), {
+  userMessage: true, httpStatus: status === 429 ? 429 : (status >= 500 ? 502 : status)
+});
+
+// Buat asset audio di Roblox → { operationId, assetId|null, moderation|null }
+async function robloxCreate({ filePath, filename, name, description, ownerType, ownerId, apiKey }) {
+  const size = fs.statSync(filePath).size;
+  if (size > MAX_ROBLOX_BYTES) {
+    throw Object.assign(new Error(`Ukuran file ${(size / 1048576).toFixed(1)} MB, melebihi batas Roblox 20 MB.`), { userMessage: true, httpStatus: 413 });
+  }
+  const displayName = clip(String(name || '').trim(), 50) || 'Untitled';
+  const form = new FormData();
+  form.append('request', JSON.stringify({
+    assetType: 'Audio',
+    displayName,
+    description: clip(String(description || '').trim(), 1000),
+    creationContext: { creator: ownerType === 'group' ? { groupId: String(ownerId) } : { userId: String(ownerId) } }
+  }), { contentType: 'application/json' });
+  form.append('fileContent', fs.createReadStream(filePath), { filename, contentType: contentTypeFor(filename), knownLength: size });
+
+  const r = await axios.post(`${ROBLOX_BASE}/assets/v1/assets`, form, {
+    headers: { 'x-api-key': apiKey, ...form.getHeaders() },
+    maxBodyLength: Infinity, maxContentLength: Infinity, timeout: 120000, validateStatus: () => true
+  });
+  if (r.status >= 400) { console.error('[roblox] create', r.status, JSON.stringify(r.data).slice(0, 300)); throw robloxErr(r.status, r.data); }
+  const d = r.data || {};
+  const resp = d.done && d.response ? d.response : null;
+  return {
+    // PENTING: operationId BUKAN asset ID. Asset ID baru ada setelah operation selesai.
+    operationId: d.operationId || String(d.path || '').split('/').pop() || null,
+    assetId: resp && resp.assetId ? String(resp.assetId) : null,
+    moderation: resp && resp.moderationResult && resp.moderationResult.moderationState
+      ? String(resp.moderationResult.moderationState).replace(/^MODERATION_STATE_/, '') : null
+  };
+}
+
+async function robloxOperation(opId, apiKey) {
+  const r = await axios.get(`${ROBLOX_BASE}/assets/v1/operations/${encodeURIComponent(opId)}`, {
+    headers: { 'x-api-key': apiKey }, timeout: 30000, validateStatus: () => true
+  });
+  if (r.status >= 400) throw robloxErr(r.status, r.data);
+  const d = r.data || {}, resp = d.response || null;
+  return {
+    done: !!d.done,
+    assetId: resp && resp.assetId ? String(resp.assetId) : null,
+    moderation: resp && resp.moderationResult && resp.moderationResult.moderationState
+      ? String(resp.moderationResult.moderationState).replace(/^MODERATION_STATE_/, '') : null,
+    error: d.error ? clip(d.error.message || JSON.stringify(d.error), 400) : null
+  };
+}
+
+// Status moderasi asset (Roblox Get Asset) → string | null
+async function robloxAsset(assetId, apiKey) {
+  const url = `${ROBLOX_BASE}/assets/v1/assets/${assetId}`;
+  const get = params => axios.get(url, { headers: { 'x-api-key': apiKey }, params, timeout: 30000, validateStatus: () => true });
+  let r = await get({ readMask: 'moderationResult' });
+  if (r.status >= 400 || !(r.data && r.data.moderationResult)) {
+    const r2 = await get(undefined); // coba tanpa readMask
+    if (r2.status < 400) r = r2;
+  }
+  if (r.status >= 400) throw robloxErr(r.status, r.data);
+  const m = r.data && r.data.moderationResult && r.data.moderationResult.moderationState;
+  return m ? String(m).replace(/^MODERATION_STATE_/, '') : null;
+}
+
+const sendErr = (res, e, fallback = 502) => res.status(e.httpStatus || fallback).json({ error: e.message || 'Gagal menghubungi Roblox' });
+
+app.post('/api/upload', upload.single('file'), async (req, res) => {
+  const file = req.file;
+  try {
+    const apiKey = String(req.headers['x-api-key'] || (req.body && req.body.apiKey) || '').trim();
+    const ownerType = String((req.body && req.body.ownerType) || 'user');
+    const ownerId = String((req.body && req.body.ownerId) || '').trim();
+
+    if (!file) return res.status(400).json({ error: 'File audio tidak ada.' });
+    if (!apiKey) return res.status(400).json({ error: 'API key kosong.' });
+    if (!['user', 'group'].includes(ownerType)) return res.status(400).json({ error: 'Tipe pemilik harus user atau group.' });
+    if (!/^\d{1,20}$/.test(ownerId)) return res.status(400).json({ error: ownerType === 'group' ? 'ID Komunitas/Group harus angka.' : 'User ID harus angka.' });
+
+    const filename = clip((file.originalname || 'audio.mp3').replace(/[^\w.\- ()\[\]]+/g, '_'), 80) || 'audio.mp3';
+    const r = await robloxCreate({
+      filePath: file.path, filename, name: req.body && req.body.name, description: req.body && req.body.description,
+      ownerType, ownerId, apiKey
+    });
+    res.json({ success: true, operationId: r.operationId, assetId: r.assetId });
+  } catch (err) {
+    console.error('[upload]', err.message);
+    sendErr(res, err, 500);
+  } finally {
+    if (file) safeUnlink(file.path);
+  }
+});
+
+app.get('/api/operation/:id', async (req, res) => {
+  const apiKey = String(req.headers['x-api-key'] || '').trim();
+  if (!apiKey) return res.status(400).json({ error: 'API key kosong.' });
+  if (!/^[\w-]{4,100}$/.test(req.params.id)) return res.status(400).json({ error: 'Operation ID tidak valid.' });
+  try { res.json(await robloxOperation(req.params.id, apiKey)); } catch (err) { sendErr(res, err); }
+});
+
+// Cek ulang status moderasi asset (Roblox Get Asset)
+app.get('/api/asset/:id', async (req, res) => {
+  const apiKey = String(req.headers['x-api-key'] || '').trim();
+  if (!apiKey) return res.status(400).json({ error: 'API key kosong.' });
+  if (!/^\d{1,20}$/.test(req.params.id)) return res.status(400).json({ error: 'Asset ID tidak valid.' });
+  try {
+    const m = await robloxAsset(req.params.id, apiKey);
+    res.json({ assetId: req.params.id, moderation: m, note: m ? null : 'Roblox belum mengirim status moderasi untuk asset ini.' });
+  } catch (err) { sendErr(res, err); }
+});
+
+// ═════════════════════════ Job latar belakang ═════════════════════════
+// Konversi (ffmpeg → OGG, dipotong per part) + upload ke Roblox + pantau moderasi,
+// semuanya dikerjakan SERVER, jadi HP boleh ditinggal / pindah tab / Home.
+const DATA_DIR = process.env.DATA_DIR || path.join(os.tmpdir(), 'laparty-data');
+const JOBS_DIR = path.join(DATA_DIR, 'jobs');
+fs.mkdirSync(JOBS_DIR, { recursive: true });
+const FFMPEG_BIN = process.env.FFMPEG_BIN || 'ffmpeg';
+const FFPROBE_BIN = process.env.FFPROBE_BIN || 'ffprobe';
+const SR = 44100;
+const OGG_Q = { 128: 4, 160: 5, 192: 6, 256: 8, 320: 9 }; // skala kualitas Vorbis (±kbps)
+const MAX_ACTIVE_JOBS = Number(process.env.MAX_ACTIVE_JOBS || 8);
+const MAX_SOURCE_BYTES = 200 * 1024 * 1024;
+const MOD_TRACK_MAX_MS = 72 * 3600e3;   // berhenti memantau moderasi setelah 72 jam
+const JOB_KEEP_MS = 48 * 3600e3;        // simpan file & status 48 jam setelah selesai
+const JOB_STUCK_MS = 7 * 24 * 3600e3;   // job yang menggantung dibuang setelah 7 hari
+const DEFAULT_DESC = "Uploaded via LA'PARTY STUDIO Pro v2";
+
+const bgJobs = new Map();
+const children = new Map(); // jobId -> proses ffmpeg yang sedang jalan
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const jobDir = id => path.join(JOBS_DIR, id);
+const isFinalMod = m => /^(approved|rejected)$/i.test(String(m || '').replace(/^MODERATION_STATE_/i, ''));
+const rmDir = d => { try { fs.rmSync(d, { recursive: true, force: true }); } catch (_) {} };
+
+function saveJob(job) {
+  job.updatedAt = Date.now();
+  try {
+    const f = path.join(jobDir(job.id), 'job.json');
+    fs.writeFileSync(f + '.tmp', JSON.stringify(job), { mode: 0o600 });
+    fs.renameSync(f + '.tmp', f);
+  } catch (e) { console.error('[job] gagal simpan:', e.message); }
+}
+
+function publicJob(job) {
+  return {
+    id: job.id, createdAt: job.createdAt, updatedAt: job.updatedAt,
+    title: job.settings.title, autoUpload: !!job.autoUpload,
+    sourceReady: !!job.sourceReady, fetching: !!job.fetching, planned: !!job.planned,
+    error: job.error || '', cancelled: !!job.cancelled, dead: !!job.dead, finished: !!job.finishedAt,
+    owner: job.owner || null,
+    parts: job.parts.map(p => ({
+      index: p.index, name: p.name, duration: p.duration, size: p.size || 0, status: p.status,
+      assetId: p.assetId || '', moderation: p.moderation || '', error: p.error || '',
+      ownerType: p.ownerType || '', ownerId: p.ownerId || '',
+      hasFile: !!(p.file && fs.existsSync(p.file)), wantUpload: !!p.wantUpload
+    }))
+  };
+}
+
+function parseSettings(x) {
+  x = x && typeof x === 'object' ? x : {};
+  const num = (v, d, a, b) => { v = Number(v); return Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; };
+  return {
+    speed: num(x.speed, 1, 0.5, 3),
+    amplify: num(x.amplify, 0, -24, 24),
+    normalize: !!x.normalize, fadeIn: !!x.fadeIn, fadeOut: !!x.fadeOut, mono: !!x.mono,
+    trimStart: num(x.trimStart, 0, 0, 36000),
+    partLen: num(x.partLen, 420, 60, 420),
+    bitrate: OGG_Q[Number(x.bitrate)] ? Number(x.bitrate) : 192,
+    title: clip(String(x.title || '').trim(), 120) || 'Untitled',
+    desc: clip(String(x.desc || '').trim(), 1000) || DEFAULT_DESC
+  };
+}
+
+function parseOwner(type, id) {
+  type = String(type || 'user'); id = String(id || '').trim();
+  if (!['user', 'group'].includes(type)) return { error: 'Tipe pemilik harus user atau group.' };
+  if (!/^\d{1,20}$/.test(id)) return { error: type === 'group' ? 'ID Komunitas/Group harus angka.' : 'User ID harus angka.' };
+  return { type, id };
+}
+
+function partName(title, i, n) {
+  if (n === 1) return clip(title, 50);
+  const suffix = ` (${i + 1}/${n})`;
+  return clip(title, 50 - suffix.length) + suffix;
+}
+
+// ───── ffmpeg / ffprobe
+function runFfmpeg(jobId, args, timeoutMs = 20 * 60 * 1000) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(FFMPEG_BIN, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    if (jobId) children.set(jobId, child);
+    let err = '';
+    const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch (_) {} }, timeoutMs);
+    child.stderr.on('data', d => { err += d; if (err.length > 400000) err = err.slice(-200000); });
+    child.on('error', e => {
+      clearTimeout(timer); if (jobId) children.delete(jobId);
+      reject(e.code === 'ENOENT' ? new Error('ffmpeg belum terpasang di server.') : e);
+    });
+    child.on('close', (code, sig) => {
+      clearTimeout(timer);
+      if (jobId && children.get(jobId) === child) children.delete(jobId);
+      if (code === 0) return resolve(err);
+      reject(new Error(sig ? 'ffmpeg dihentikan.' : 'ffmpeg gagal: ' + clip(stripAnsi(err).trim().split('\n').slice(-3).join(' | '), 300)));
+    });
+  });
+}
+
+function ffprobeInfo(file) {
+  return new Promise((resolve, reject) => {
+    execFile(FFPROBE_BIN, ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=channels:format=duration', '-of', 'json', file],
+      { timeout: 60000 }, (err, stdout) => {
+        if (err) return reject(new Error('File audio tidak bisa dibaca (format tidak didukung atau rusak).'));
+        try {
+          const j = JSON.parse(stdout), st = (j.streams || [])[0], dur = Number(j.format && j.format.duration);
+          if (!st || !Number.isFinite(dur) || dur <= 0) return reject(new Error('File tidak berisi audio yang valid.'));
+          resolve({ duration: dur, channels: Number(st.channels) || 2 });
+        } catch (_) { reject(new Error('Gagal membaca info audio.')); }
+      });
+  });
+}
+
+// ───── tahap-tahap job
+async function prepareSource(job) {
+  if (job.source.type === 'url') {
+    job.fetching = true; saveJob(job);
+    const r = await downloadMedia(job.source.url, 'bg' + job.id);
+    const dest = path.join(jobDir(job.id), 'source' + (path.extname(r.file) || '.bin'));
+    moveFile(r.file, dest);
+    job.source.path = dest;
+    job.fetching = false;
+  }
+  job.sourceReady = true; saveJob(job);
+}
+
+async function planJob(job) {
+  const info = await ffprobeInfo(job.source.path);
+  const s = job.settings;
+  job.duration = info.duration; job.channels = info.channels;
+  if (s.trimStart >= info.duration - 0.5) throw new Error('"Mulai trim" melebihi durasi audio.');
+  const cap = Math.max(30, s.partLen - 3);                  // sisa aman ±3 detik dari batas 7 menit
+  const outDur = Math.max(0.5, info.duration - s.trimStart) / s.speed;
+  const n = Math.max(1, Math.ceil(outDur / cap - 1e-9));
+  if (n > 60) throw new Error('Audio terlalu panjang (lebih dari 60 part).');
+  const totalFrames = Math.max(1, Math.round(outDur * SR)), base = Math.floor(totalFrames / n);
+  job.parts = Array.from({ length: n }, (_, i) => {
+    const f0 = i * base, frames = i === n - 1 ? totalFrames - f0 : base, T = frames / SR;
+    return {
+      index: i + 1, name: partName(s.title, i, n), duration: T,
+      srcOffset: s.trimStart + (f0 / SR) * s.speed, srcLen: T * s.speed,
+      status: 'queued', size: 0, file: '', wantUpload: !!job.autoUpload, error: '',
+      assetId: '', operationId: '', moderation: '', ownerType: '', ownerId: ''
+    };
+  });
+  job.planned = true; saveJob(job);
+}
+
+async function computeGain(job) {
+  const s = job.settings;
+  if (s.normalize) {
+    const out = await runFfmpeg(job.id, ['-hide_banner', '-nostdin', '-ss', s.trimStart.toFixed(3), '-i', job.source.path, '-vn', '-af', 'volumedetect', '-f', 'null', '-']);
+    const m = /max_volume:\s*(-?[\d.]+)\s*dB/.exec(out);
+    const mx = m ? Number(m[1]) : null;
+    job.gain = (mx == null || mx < -60) ? 1 : Math.pow(10, (20 * Math.log10(0.95) - mx) / 20); // puncak → 0.95
+  } else job.gain = Math.pow(10, s.amplify / 20);
+  job.gainReady = true; saveJob(job);
+}
+
+async function convertPart(job, p) {
+  p.status = 'converting'; p.error = ''; saveJob(job);
+  const s = job.settings;
+  const out = path.join(jobDir(job.id), `part-${p.index}.ogg`);
+  const f = [`aresample=${SR}`];
+  if (s.speed !== 1) f.push(`asetrate=${Math.round(SR * s.speed)}`, `aresample=${SR}`); // speed ala "tape" (pitch ikut berubah)
+  f.push(`volume=${job.gain.toFixed(6)}`);
+  const fl = Math.min(1, p.duration / 2);
+  if (s.fadeIn && p.index === 1) f.push(`afade=t=in:st=0:d=${fl.toFixed(3)}`);
+  if (s.fadeOut && p.index === job.parts.length) f.push(`afade=t=out:st=${Math.max(0, p.duration - fl).toFixed(3)}:d=${fl.toFixed(3)}`);
+  const ch = (s.mono || job.channels === 1) ? 1 : 2;
+  try {
+    await runFfmpeg(job.id, ['-y', '-hide_banner', '-loglevel', 'error', '-nostdin',
+      '-ss', p.srcOffset.toFixed(3), '-t', p.srcLen.toFixed(3), '-i', job.source.path, '-vn',
+      '-af', f.join(','), '-ac', String(ch), '-ar', String(SR), '-t', p.duration.toFixed(3),
+      '-c:a', 'libvorbis', '-q:a', String(OGG_Q[s.bitrate] || 6), out]);
+    p.file = out; p.size = fs.statSync(out).size; p.status = 'ready';
+  } catch (e) {
+    if (job.cancelled) return;
+    p.status = 'failed'; p.error = e.message;
+  }
+  saveJob(job);
+}
+
+function markDone(p, assetId, moderation) {
+  p.status = 'done'; p.assetId = String(assetId); p.error = '';
+  if (moderation) p.moderation = moderation;
+  p.doneAt = Date.now(); p.modCheckedAt = Date.now();
+}
+
+async function finishOperation(job, p) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < 10 * 60e3) {
+    if (job.cancelled) return;
+    await sleep(Date.now() - t0 < 8000 ? 1500 : 2500);
+    let r;
+    try { r = await robloxOperation(p.operationId, job.apiKey); }
+    catch (e) {
+      if (e.httpStatus === 429) { await sleep(6000); continue; }
+      if (e.httpStatus && e.httpStatus < 500) { p.status = 'failed'; p.error = e.message; saveJob(job); return; }
+      continue; // gangguan jaringan sesaat
+    }
+    if (r.error) { p.status = 'failed'; p.error = r.error; saveJob(job); return; }
+    if (r.done && r.assetId) { markDone(p, r.assetId, r.moderation); saveJob(job); return; }
+    if (r.done) { p.status = 'failed'; p.error = 'Roblox selesai tanpa Asset ID. Cek di Creator Hub.'; saveJob(job); return; }
+  }
+  p.status = 'failed'; p.error = 'Timeout menunggu Roblox. Tekan Cek untuk memeriksa lagi.'; saveJob(job);
+}
+
+async function uploadPart(job, p) {
+  p.status = 'uploading'; p.error = ''; p.ownerType = job.owner.type; p.ownerId = job.owner.id; saveJob(job);
+  try {
+    const r = await robloxCreate({
+      filePath: p.file, filename: `part-${p.index}.ogg`, name: p.name, description: job.settings.desc,
+      ownerType: job.owner.type, ownerId: job.owner.id, apiKey: job.apiKey
+    });
+    p.operationId = r.operationId || '';
+    if (r.assetId) markDone(p, r.assetId, r.moderation);
+    else if (p.operationId) { p.status = 'processing'; saveJob(job); await finishOperation(job, p); }
+    else throw new Error('Roblox tidak mengembalikan operation ID.');
+  } catch (e) { p.status = 'failed'; p.error = e.message; }
+  saveJob(job);
+}
+
+const partTerminal = p => p.status === 'failed' ||
+  (p.status === 'done' && (isFinalMod(p.moderation) || Date.now() - (p.doneAt || 0) > MOD_TRACK_MAX_MS));
+
+// hapus API key dari job begitu tidak ada pekerjaan tersisa; tandai job selesai untuk dibersihkan nanti
+function settle(job) {
+  const dead = !!(job.dead || job.cancelled);
+  const busy = !dead && (!job.sourceReady || !job.planned || job.parts.some(p =>
+    ['queued', 'converting', 'uploading', 'processing'].includes(p.status) ||
+    (p.wantUpload && p.status === 'ready') || (p.status === 'done' && !partTerminal(p))));
+  const awaiting = !dead && job.parts.some(p => p.status === 'ready' && !p.wantUpload);
+  let changed = false;
+  if (!busy && job.apiKey) { job.apiKey = ''; changed = true; }
+  if (!busy && !awaiting && !job.finishedAt) { job.finishedAt = Date.now(); changed = true; }
+  else if ((busy || awaiting) && job.finishedAt) { job.finishedAt = 0; changed = true; }
+  if (changed) saveJob(job);
+}
+
+function needsWork(job) {
+  if (job.cancelled || job.dead) return false;
+  if (!job.sourceReady || !job.planned || !job.gainReady) return true;
+  return job.parts.some(p => p.status === 'queued' || p.status === 'processing' || (p.wantUpload && p.status === 'ready' && !!job.apiKey));
+}
+
+async function runJob(job) {
+  try {
+    if (!job.sourceReady) await prepareSource(job);
+    if (job.cancelled) return;
+    if (!job.planned) await planJob(job);
+    if (job.cancelled) return;
+    if (!job.gainReady) await computeGain(job);
+    for (const p of job.parts) { if (job.cancelled) return; if (p.status === 'queued') await convertPart(job, p); }
+    for (const p of job.parts) { if (job.cancelled) return; if (p.wantUpload && p.status === 'ready' && job.apiKey) await uploadPart(job, p); }
+    for (const p of job.parts) { if (job.cancelled) return; if (p.status === 'processing') await finishOperation(job, p); }
+  } catch (e) {
+    if (job.cancelled) return;
+    console.error('[job]', job.id, e.message);
+    job.error = e.message; job.fetching = false;
+    if (!job.sourceReady || !job.planned || !job.gainReady) job.dead = true;
+    for (const p of job.parts) if (['converting', 'uploading'].includes(p.status)) { p.status = 'failed'; p.error = e.message; }
+  } finally {
+    saveJob(job); settle(job);
+  }
+}
+
+let pumping = false;
+function kick() {
+  if (pumping) return;
+  pumping = true;
+  (async () => {
+    try {
+      let guard = 0;
+      for (;;) {
+        let job = null;
+        for (const j of bgJobs.values()) if (needsWork(j)) { job = j; break; }
+        if (!job || guard++ > 5000) break;
+        await runJob(job);
+      }
+    } catch (e) { console.error('[pump]', e); }
+    finally {
+      pumping = false;
+      for (const j of bgJobs.values()) if (needsWork(j)) { setImmediate(kick); break; }
+    }
+  })();
+}
+
+// ───── pantau moderasi di latar belakang (tiap 20 dtk; makin jarang seiring waktu)
+async function checkJobModeration(job, maxCalls, force) {
+  if (!job.apiKey || job.cancelled || job.dead) return 0;
+  const now = Date.now(); let calls = 0;
+  for (const p of job.parts) {
+    if (p.status !== 'done' || !p.assetId || isFinalMod(p.moderation)) continue;
+    const age = now - (p.doneAt || job.createdAt);
+    if (age > MOD_TRACK_MAX_MS) continue;
+    const gap = force ? 5e3 : age < 10 * 60e3 ? 30e3 : age < 3600e3 ? 120e3 : 600e3;
+    if (now - (p.modCheckedAt || 0) < gap) continue;
+    if (calls >= maxCalls) break;
+    calls++;
+    try {
+      const m = await robloxAsset(p.assetId, job.apiKey);
+      p.modCheckedAt = Date.now();
+      if (m && m !== p.moderation) p.moderation = m;
+    } catch (e) {
+      p.modCheckedAt = Date.now();
+      if (e.httpStatus === 401 || e.httpStatus === 403) p.error = e.message;
+    }
+    saveJob(job);
+    await sleep(1200); // batas Roblox: 60 request/menit
+  }
+  settle(job);
+  return calls;
+}
+
+let modBusy = false;
+setInterval(async () => {
+  if (modBusy) return;
+  modBusy = true;
+  try { let budget = 40; for (const job of bgJobs.values()) { if (budget <= 0) break; budget -= await checkJobModeration(job, budget, false); } }
+  catch (e) { console.error('[mod]', e.message); }
+  finally { modBusy = false; }
+}, 20000).unref();
+
+// ───── bersih-bersih + keep-alive
+setInterval(() => {
+  const now = Date.now();
+  for (const [id, job] of bgJobs) {
+    if ((job.finishedAt && now - job.finishedAt > JOB_KEEP_MS) || now - job.createdAt > JOB_STUCK_MS) {
+      rmDir(jobDir(id)); bgJobs.delete(id);
+    }
+  }
+}, 10 * 60 * 1000).unref();
+
+const SELF_URL = (process.env.KEEPALIVE_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
+const hasLiveWork = () => { for (const j of bgJobs.values()) if (!j.finishedAt && !j.dead && !j.cancelled && (j.apiKey || needsWork(j))) return true; return false; };
+setInterval(() => { // server gratis (Render) tidur kalau sepi; selama ada job berjalan, ping diri sendiri
+  if (SELF_URL && hasLiveWork()) axios.get(SELF_URL + '/api/health', { timeout: 20000, validateStatus: () => true }).catch(() => {});
+}, 9 * 60 * 1000).unref();
+
+function loadJobs() {
+  let n = 0;
+  for (const id of fs.readdirSync(JOBS_DIR)) {
+    try {
+      const j = JSON.parse(fs.readFileSync(path.join(JOBS_DIR, id, 'job.json'), 'utf8'));
+      if (!j || j.id !== id || !Array.isArray(j.parts)) continue;
+      j.fetching = false;
+      for (const p of j.parts) {
+        if (p.status === 'converting') p.status = 'queued';
+        else if (p.status === 'uploading') {
+          if (p.operationId) p.status = 'processing';
+          else { p.status = 'failed'; p.error = 'Server restart saat upload. Cek dulu di Creator Hub (mungkin sudah terbuat) sebelum upload ulang.'; }
+        }
+      }
+      bgJobs.set(id, j); n++;
+    } catch (_) {}
+  }
+  if (n) { console.log(`[jobs] ${n} job dimuat dari penyimpanan`); kick(); }
+}
+
+// ───── API job
+const jobUpload = multer({ dest: TMP_DIR, limits: { fileSize: MAX_SOURCE_BYTES, files: 1 } });
+const activeJobCount = () => { let n = 0; for (const j of bgJobs.values()) if (!j.finishedAt && !j.dead && !j.cancelled) n++; return n; };
+
+app.post('/api/jobs', rateLimit(20, 10 * 60 * 1000), jobUpload.single('file'), async (req, res) => {
+  const file = req.file;
+  let dir = null;
+  const fail = (code, msg) => { if (file) safeUnlink(file.path); if (dir) rmDir(dir); return res.status(code).json({ error: msg }); };
+  try {
+    if (activeJobCount() >= MAX_ACTIVE_JOBS) return fail(429, 'Server sedang penuh dengan job lain. Coba lagi nanti.');
+    const body = req.body || {};
+    let settings;
+    try { settings = parseSettings(JSON.parse(body.settings || '{}')); } catch (_) { return fail(400, 'Pengaturan tidak valid.'); }
+    const autoUpload = body.autoUpload === 'true';
+    const apiKey = String(req.headers['x-api-key'] || '').trim();
+    let owner = null;
+    if (body.ownerType || body.ownerId) { owner = parseOwner(body.ownerType, body.ownerId); if (owner.error) return fail(400, owner.error); }
+    if (autoUpload && (!apiKey || !owner)) return fail(400, 'Upload otomatis butuh API key dan ID akun.');
+
+    const id = crypto.randomBytes(8).toString('hex');
+    dir = jobDir(id); fs.mkdirSync(dir, { recursive: true });
+    const job = {
+      id, createdAt: Date.now(), updatedAt: Date.now(), settings, owner, autoUpload,
+      apiKey: autoUpload ? apiKey : '', source: {}, sourceReady: false, planned: false, gainReady: false,
+      parts: [], error: '', gain: 1
+    };
+
+    const dl = body.sourceDownloadId ? jobs.get(String(body.sourceDownloadId)) : null;
+    if (file) {
+      const ext = (path.extname(file.originalname || '').toLowerCase().replace(/[^.\w]/g, '') || '.bin').slice(0, 8);
+      const dest = path.join(dir, 'source' + ext);
+      moveFile(file.path, dest);
+      job.source = { type: 'file', path: dest, filename: clip(file.originalname || '', 120) };
+      job.sourceReady = true;
+    } else if (dl && dl.status === 'done' && dl.file && fs.existsSync(dl.file)) {
+      const dest = path.join(dir, 'source' + (path.extname(dl.file) || '.bin'));
+      fs.copyFileSync(dl.file, dest);
+      job.source = { type: 'download', path: dest };
+      job.sourceReady = true;
+    } else if (body.url) {
+      const v = validateMediaUrl(body.url);
+      if (v.error) return fail(400, v.error);
+      job.source = { type: 'url', url: v.url };
+    } else return fail(400, 'Sumber audio kosong (file atau URL).');
+
+    if (job.sourceReady) {
+      try { await planJob(job); } catch (e) { return fail(422, e.message); } // cepat: hanya ffprobe
+    }
+    bgJobs.set(id, job);
+    saveJob(job);
+    kick();
+    res.status(201).json({ jobId: id, job: publicJob(job) });
+  } catch (err) {
+    console.error('[jobs]', err.message);
+    fail(500, err.message || 'Gagal membuat job.');
+  }
+});
+
+app.get('/api/jobs/:id', async (req, res) => {
+  const job = bgJobs.get(req.params.id);
+  if (!job) return res.status(404).json({ error: 'Job tidak ditemukan (server mungkin restart).' });
+  if (req.query.refresh === '1') await checkJobModeration(job, 10, true);
+  res.json(publicJob(job));
+});
+
+app.get('/api/jobs/:id/parts/:n/file', (req, res) => {
+  const job = bgJobs.get(req.params.id);
+  const p = job && job.parts.find(x => x.index === Number(req.params.n));
+  if (!p || !p.file || !fs.existsSync(p.file)) return res.status(404).json({ error: 'File tidak tersedia (sudah dibersihkan server).' });
+  const fname = encodeURIComponent((p.name || 'audio').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_')) + '.ogg';
+  res.setHeader('Content-Type', 'audio/ogg');
+  res.setHeader('Content-Disposition', `${req.query.dl === '1' ? 'attachment' : 'inline'}; filename*=UTF-8''${fname}`);
+  res.sendFile(p.file, { dotfiles: 'allow' });
+});
+
+app.post('/api/jobs/:id/upload', (req, res) => {
+  const job = bgJobs.get(req.params.id);
+  if (!job) return res.status(404).json({ error: 'Job tidak ditemukan (server mungkin restart).' });
+  const apiKey = String(req.headers['x-api-key'] || '').trim();
+  const body = req.body || {};
+  const owner = body.ownerType || body.ownerId ? parseOwner(body.ownerType, body.ownerId) : job.owner;
+  if (!apiKey) return res.status(400).json({ error: 'API key kosong.' });
+  if (!owner || owner.error) return res.status(400).json({ error: (owner && owner.error) || 'ID akun kosong.' });
+  const want = body.parts === 'all' || !Array.isArray(body.parts) ? job.parts.map(p => p.index) : body.parts.map(Number);
+  let n = 0;
+  for (const p of job.parts) {
+    if (!want.includes(p.index)) continue;
+    if (p.status === 'ready') { p.wantUpload = true; p.error = ''; n++; }
+    else if (p.status === 'failed' && p.operationId) { p.status = 'processing'; p.error = ''; n++; }          // cek ulang operasi yang sudah ada
+    else if (p.status === 'failed' && p.file && fs.existsSync(p.file)) { p.status = 'ready'; p.wantUpload = true; p.error = ''; n++; }
+    else if (p.status === 'failed') { p.status = 'queued'; p.wantUpload = true; p.error = ''; n++; }           // konversi ulang
+  }
+  if (!n) return res.status(409).json({ error: 'Tidak ada part yang bisa diupload sekarang.' });
+  job.apiKey = apiKey; job.owner = owner; job.cancelled = false; job.finishedAt = 0;
+  saveJob(job); kick();
+  res.json(publicJob(job));
+});
+
+app.delete('/api/jobs/:id', (req, res) => {
+  const job = bgJobs.get(req.params.id);
+  if (!job) return res.json({ ok: true });
+  job.cancelled = true; job.apiKey = '';
+  const c = children.get(job.id); if (c) { try { c.kill('SIGKILL'); } catch (_) {} }
+  bgJobs.delete(job.id);
+  setTimeout(() => rmDir(jobDir(job.id)), 1500);
+  res.json({ ok: true });
+});
+
 loadJobs();
-function newJob(data){const id=crypto.randomBytes(8).toString('hex');const job={id,createdAt:Date.now(),updatedAt:Date.now(),status:'queued',phase:'Menunggu antrian…',progress:0,source:data.source||'url',url:data.url||'',fileName:data.fileName||'',title:data.name||'Untitled',name:data.name||'Untitled',description:data.description||'',options:{speed:Number(data.speed)||1,amplify:Number(data.amplify)||0,normalize:data.normalize!==false,normalizeChecked:data.normalize!==false,fadeIn:!!data.fadeIn,fadeOut:!!data.fadeOut,trimStart:Number(data.trimStart)||0,partLen:Number(data.partLen)||420,bitrate:Number(data.bitrate)||192,autoUpload:data.autoUpload!==false},ownerType:data.ownerType||ENV_OWNER_TYPE||'user',ownerId:String(data.ownerId||ENV_OWNER_ID||''),apiKey:String(data.apiKey||''),srcFile:data.srcFile||'',duration:0,parts:[],error:'',log:[],assetIds:[],moderationSummary:''};jobs.set(id,job);saveJobs();processQueue();return job;}
-function pushLog(job,msg){job.log.push({t:Date.now(),msg:clip(msg,400)});if(job.log.length>120)job.log=job.log.slice(-120);job.updatedAt=Date.now();saveJobs();}
-function setJob(job,patch){Object.assign(job,patch);job.updatedAt=Date.now();saveJobs();}
-function publicJob(job){if(!job)return null;const {apiKey,...rest}=job;return {...rest,hasApiKey:!!(job.apiKey||ENV_API_KEY),serverHasKey:!!ENV_API_KEY};}
-// ---------- DOWNLOAD (yt-dlp) ----------
-async function downloadViaYtdlp(job){
-const url=job.url;pushLog(job,'Download dari URL via yt-dlp…');setJob(job,{phase:'Mengunduh dari YouTube / SoundCloud…',progress:2});const id=job.id;const outTpl=path.join(FILES_DIR,`${id}.src.%(ext)s`);const args=['--no-playlist','--no-warnings','--no-progress','--no-simulate','--socket-timeout','30','--retries','3','--match-filters',`!is_live & duration<=?${MAX_AUDIO_SECONDS}`,'-f','bestaudio[ext=m4a]/bestaudio/best','-o',outTpl];const cookies=findCookiesFile();let cookiesCopy='';
-if(cookies){cookiesCopy=path.join(FILES_DIR,`${id}.cookies.txt`);fs.copyFileSync(cookies,cookiesCopy);args.push('--cookies',cookiesCopy);}args.push('--',url);
-try{await new Promise((resolve,reject)=>{let stderr='';const child=spawn(YTDLP_BIN,args,{stdio:['ignore','pipe','pipe']});const timer=setTimeout(()=>{try{child.kill('SIGKILL');}catch(_){}reject(new Error('Download timeout'));},DOWNLOAD_TIMEOUT_MS);child.stderr.on('data',d=>{stderr+=d;if(stderr.length>100000)stderr=stderr.slice(-50000);});child.on('error',e=>{clearTimeout(timer);reject(e);});child.on('close',code=>{clearTimeout(timer);if(code===0)resolve();else reject(new Error(explainYtdlp(stderr)));});});}
-finally{if(cookiesCopy){try{fs.unlinkSync(cookiesCopy);}catch(error){if(error.code!=='ENOENT')console.error('[cookie cleanup]',id,error.message);}}}
-const files=fs.readdirSync(FILES_DIR).filter(f=>f.startsWith(id+'.src.'));if(!files.length)throw new Error('File audio tidak dihasilkan yt-dlp');const src=path.join(FILES_DIR,files[0]);job.srcFile=src;setJob(job,{srcFile:src});pushLog(job,'Download selesai: '+files[0]);}
-// ---------- FFMPEG CONVERT ----------
-function runFfmpeg(job,args){return new Promise((resolve,reject)=>{let stderr='';const child=spawn(FFMPEG_BIN,args,{stdio:['ignore','pipe','pipe']});child.stderr.on('data',d=>{stderr+=d;if(stderr.length>80000)stderr=stderr.slice(-40000);});child.on('error',reject);child.on('close',code=>{if(code===0)resolve();else reject(new Error('ffmpeg gagal: '+clip(stripAnsi(stderr).split('\n').slice(-3).join(' | '),400)));});});}
-function buildFilter(job,partDur,isFirst,isLast){const o=job.options;const filters=[];const at=atempoChain(o.speed);if(at.length)filters.push('atempo='+at.join(',atempo='));if(o.normalize){filters.push('loudnorm=I=-14:TP=-1:LRA=11');}else if(o.amplify){const g=Math.pow(10,o.amplify/20);filters.push(`volume=${g.toFixed(4)}`);}if(o.fadeIn&&isFirst)filters.push('afade=t=in:st=0:d=1');if(o.fadeOut&&isLast)filters.push(`afade=t=out:st=${Math.max(0,partDur-1)}:d=1`);return filters.join(',');}
-// ---------- ROBLOX ----------
-async function uploadToRoblox(job,partFile,part){const apiKey=job.apiKey||ENV_API_KEY;if(!apiKey)throw new Error('API key Roblox kosong. Isi di job atau set ROBLOX_API_KEY di Render.');if(!/^\d{1,20}$/.test(job.ownerId))throw new Error('Owner ID harus angka.');const fileSize=fs.statSync(partFile).size;if(fileSize>MAX_ROBLOX_BYTES)throw new Error(`Part ${part.index} ${(fileSize/1048576).toFixed(1)} MB > 20 MB Roblox.`);const form=new FormData();form.append('request',JSON.stringify({assetType:'Audio',displayName:clip(part.name,50),description:clip(job.description||'',1000),creationContext:{creator:job.ownerType==='group'?{groupId:job.ownerId}:{userId:job.ownerId}}}),{contentType:'application/json'});form.append('fileContent',fs.createReadStream(partFile),{filename:clip(part.name,80)+'.ogg',contentType:'audio/ogg',knownLength:fileSize});const r=await axios.post(`${ROBLOX_BASE}/assets/v1/assets`,form,{headers:{'x-api-key':apiKey,...form.getHeaders()},maxBodyLength:Infinity,maxContentLength:Infinity,timeout:120000,validateStatus:()=>true});if(r.status>=400){const msg=r.data&&(r.data.message||(Array.isArray(r.data.errors)&&r.data.errors[0]&&r.data.errors[0].message));throw new Error(`Roblox ${r.status}: ${clip(msg||'upload ditolak',300)}`);}const d=r.data||{};const op=d.operationId||String(d.path||'').split('/').pop();if(d.done&&d.response&&d.response.assetId)return {assetId:String(d.response.assetId),operationId:op||null,done:true};if(!op)throw new Error('Roblox tidak mengembalikan operationId');return {operationId:op,assetId:null,done:false};}
-async function pollOperation(job,opId,apiKey){for(let i=0;i<80;i++){await new Promise(r=>setTimeout(r,i<3?1500:2500));let r;try{r=await axios.get(`${ROBLOX_BASE}/assets/v1/operations/${encodeURIComponent(opId)}`,{headers:{'x-api-key':apiKey},timeout:30000,validateStatus:()=>true});}catch(_){continue;}if(r.status===429){await new Promise(x=>setTimeout(x,6000));continue;}if(r.status>=400)throw new Error(`Poll operation ${r.status}`);const d=r.data||{};if(d.error)throw new Error(clip(d.error.message||JSON.stringify(d.error),300));if(d.done&&d.response&&d.response.assetId)return {assetId:String(d.response.assetId),moderation:d.response.moderationResult?String(d.response.moderationResult.moderationState||'').replace(/^MODERATION_STATE_/,''):''};if(d.done)throw new Error('Roblox selesai tanpa Asset ID');}throw new Error('Timeout menunggu Roblox (klik Retry / Cek lagi)');}
-async function pollModeration(job,assetId,apiKey){let mod='';for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,15000));let r;try{r=await axios.get(`${ROBLOX_BASE}/assets/v1/assets/${encodeURIComponent(assetId)}`,{headers:{'x-api-key':apiKey},params:{readMask:'moderationResult'},timeout:30000,validateStatus:()=>true});}catch(_){continue;}if(r.status===429)continue;if(r.status>=400)continue;const m=r.data&&r.data.moderationResult&&r.data.moderationResult.moderationState;if(m){mod=String(m).replace(/^MODERATION_STATE_/,'');if(['APPROVED','REJECTED'].includes(mod))break;}}return mod||'PENDING';}
-// ---------- JOB RUNNER ----------
-let runningJobs=0;
-async function runJob(job){runningJobs++;try{setJob(job,{status:'running',phase:'Memulai…',progress:1,error:''});if(job.source==='url'&&(!job.srcFile||!fs.existsSync(job.srcFile)))await downloadViaYtdlp(job);if(!job.srcFile||!fs.existsSync(job.srcFile))throw new Error('File sumber tidak ditemukan. Upload ulang / kirim URL lagi.');const fullDur=await ffprobeDuration(job.srcFile);if(!fullDur)throw new Error('Gagal membaca durasi audio (ffprobe).');const o=job.options;const srcDur=Math.max(0.5,fullDur-o.trimStart);const outDur=srcDur/o.speed;const cap=Math.max(30,o.partLen-3);const n=Math.max(1,Math.ceil(outDur/cap-1e-9));setJob(job,{duration:fullDur,phase:`Mengonversi ${n} part…`,progress:10});pushLog(job,`Durasi ${fullDur.toFixed(1)}s -> hasil ${outDur.toFixed(1)}s, ${n} part`);const parts=[];const baseFrames=outDur/n;for(let i=0;i<n;i++){const partDur=i===n-1?outDur-i*baseFrames:baseFrames;const srcStart=o.trimStart+(i*baseFrames)*o.speed;const outFile=path.join(FILES_DIR,`${job.id}.part${i+1}.ogg`);const filter=buildFilter(job,partDur,i===0,i===n-1);const args=['-y','-ss',String(srcStart.toFixed(3)),'-i',job.srcFile,'-t',String(partDur.toFixed(3)),'-vn'];if(filter)args.push('-filter:a',filter);args.push('-c:a','libvorbis','-b:a',`${o.bitrate}k`,outFile);pushLog(job,`Convert part ${i+1}/${n} (${partDur.toFixed(1)}s)…`);setJob(job,{phase:`Mengonversi part ${i+1}/${n}…`,progress:10+Math.round((i/n)*50)});await runFfmpeg(job,args);const size=fs.statSync(outFile).size;const name=n===1?clip(job.name,50):clip(job.name,50-` (${i+1}/${n})`.length)+` (${i+1}/${n})`;parts.push({index:i+1,count:n,name,duration:partDur,size,file:outFile,assetId:'',operationId:'',moderation:'',status:'converted'});setJob(job,{parts});}
-setJob(job,{parts,phase:'Konversi selesai',progress:65});pushLog(job,'Semua part berhasil dikonversi ke OGG.');
-if(o.autoUpload){const apiKey=job.apiKey||ENV_API_KEY;if(!apiKey){setJob(job,{status:'converted',phase:'Konversi selesai. API key belum diisi — klik Upload di job.',progress:70});pushLog(job,'Auto-upload dilewati: API key kosong.');return;}for(let i=0;i<parts.length;i++){const p=parts[i];pushLog(job,`Upload part ${p.index}/${parts.length} ke Roblox…`);setJob(job,{phase:`Upload part ${p.index}/${parts.length} ke Roblox…`,progress:65+Math.round((i/parts.length)*20)});p.status='uploading';setJob(job,{parts});const up=await uploadToRoblox(job,p.file,p);if(up.assetId){p.assetId=up.assetId;p.status='done';p.moderation=up.moderation||'';}else{p.operationId=up.operationId;pushLog(job,`Menunggu Roblox memproses part ${p.index}…`);const done=await pollOperation(job,up.operationId,apiKey);p.assetId=done.assetId;p.moderation=done.moderation||'';p.status='done';}setJob(job,{parts});if(p.assetId){pushLog(job,`Part ${p.index} Asset ID ${p.assetId}, moderasi: ${p.moderation||'PENDING'} — memantau…`);setJob(job,{phase:`Memantau moderasi part ${p.index}…`,progress:85});const mod=await pollModeration(job,p.assetId,apiKey);p.moderation=mod;p.status='done';setJob(job,{parts});pushLog(job,`Part ${p.index} moderasi: ${mod}`);}}}
-const mods=parts.map(p=>p.moderation).filter(Boolean);setJob(job,{status:parts.length&&parts.every(p=>p.status==='done')?'done':'converted',phase:mods.length?`Selesai. Moderasi: ${mods.join(', ')}`:'Selesai.',progress:100,moderationSummary:mods.join(', ')});pushLog(job,'Job selesai. HP boleh ditinggal dari tadi — server yang kerjakan.');}catch(e){console.error('[job]',job.id,e.message);setJob(job,{status:'failed',phase:'Gagal',error:clip(e.message||'Job gagal',500)});pushLog(job,'GAGAL: '+e.message);}finally{runningJobs--;scheduleMediaExpiry(job,Date.now(),FILES_DIR);saveJobs();processQueue();}}
-function processQueue(){if(runningJobs>=MAX_PARALLEL_JOBS)return;const next=[...jobs.values()].find(j=>j.status==='queued');if(next)runJob(next);}
-setInterval(()=>{const now=Date.now();let changed=false;for(const j of jobs.values()){if(scheduleMediaExpiry(j,Number(j.finishedAt||j.updatedAt||j.createdAt)||now,FILES_DIR))changed=true;if(expireJobMedia(j,now,FILES_DIR)){j.updatedAt=now;j.log=j.log||[];j.log.push({t:now,msg:'File sementara dihapus setelah 90 menit; riwayat job dipertahankan.'});if(j.log.length>120)j.log=j.log.slice(-120);changed=true;}}if(changed)saveJobs();},60*1000).unref();
-setInterval(()=>{if([...jobs.values()].some(j=>j.status==='queued'))processQueue();},5000).unref();
-const DISCORD_SESSION_COOKIE='laparty_discord_session';
-const DISCORD_STATE_COOKIE='laparty_discord_state';
-const DISCORD_SESSION_TTL=7*24*60*60;
-function getCookie(req,name){const header=String(req.headers.cookie||'');for(const part of header.split(';')){const i=part.indexOf('=');if(i<0)continue;if(part.slice(0,i).trim()===name)return part.slice(i+1).trim();}return '';}
-function cookieOptions(req){return `HttpOnly; SameSite=${req.secure?'None':'Lax'}${req.secure?'; Secure':''}`;}
-function makeSessionCookie(req,user){const payload=Buffer.from(JSON.stringify({...user,exp:Math.floor(Date.now()/1000)+DISCORD_SESSION_TTL})).toString('base64url');const signature=crypto.createHmac('sha256',DISCORD_SESSION_SECRET).update(payload).digest('base64url');return `${DISCORD_SESSION_COOKIE}=${payload}.${signature}; Path=/; Max-Age=${DISCORD_SESSION_TTL}; ${cookieOptions(req)}`;}
-function readDiscordSession(req){if(!DISCORD_AUTH_ENABLED)return null;const token=getCookie(req,DISCORD_SESSION_COOKIE);const i=token.lastIndexOf('.');if(i<1)return null;const payload=token.slice(0,i),signature=token.slice(i+1);const expected=crypto.createHmac('sha256',DISCORD_SESSION_SECRET).update(payload).digest();let actual;try{actual=Buffer.from(signature,'base64url');}catch(_){return null;}if(actual.length!==expected.length||!crypto.timingSafeEqual(actual,expected))return null;try{const user=JSON.parse(Buffer.from(payload,'base64url').toString('utf8'));if(!user.id||!user.exp||user.exp<=Math.floor(Date.now()/1000)||user.guildId!==DISCORD_GUILD_ID)return null;return user;}catch(_){return null;}}
-function clearDiscordCookies(req){const options=cookieOptions(req);return [`${DISCORD_SESSION_COOKIE}=; Path=/; Max-Age=0; ${options}`,`${DISCORD_STATE_COOKIE}=; Path=/auth/discord/callback; Max-Age=0; ${options}`];}
-function requireDiscordAuth(req,res,next){const origin=String(req.headers.origin||'');const sameOrigin=`${req.protocol}://${req.get('host')}`;if(origin&&origin!==sameOrigin&&!FRONTEND_ORIGINS.includes(origin))return res.status(403).json({error:'Origin tidak diizinkan.'});if(!DISCORD_AUTH_ENABLED)return next();const user=readDiscordSession(req);if(!user)return res.status(401).json({error:'Login Discord diperlukan.',code:'AUTH_REQUIRED'});req.discordUser=user;next();}
-// ---------- ROUTES ----------
-app.get('/auth/discord',(req,res)=>{if(!DISCORD_AUTH_ENABLED)return res.status(503).send('Login Discord belum diaktifkan di environment server.');const state=crypto.randomBytes(32).toString('hex');res.setHeader('Set-Cookie',`${DISCORD_STATE_COOKIE}=${state}; Path=/auth/discord/callback; Max-Age=600; ${cookieOptions(req)}`);const params=new URLSearchParams({client_id:DISCORD_CLIENT_ID,redirect_uri:DISCORD_REDIRECT_URI,response_type:'code',scope:'identify guilds',state});res.redirect(`https://discord.com/oauth2/authorize?${params.toString()}`);});
-app.use('/auth/discord/callback',(req,res,next)=>{const state=String(req.query.state||'');if(!/^[a-f0-9]{64}$/.test(state))req.query.state='';next();});
-app.get('/auth/discord/callback',async(req,res)=>{const state=String(req.query.state||'');const savedState=getCookie(req,DISCORD_STATE_COOKIE);res.setHeader('Set-Cookie',clearDiscordCookies(req)[1]);if(!DISCORD_AUTH_ENABLED)return res.status(503).send('Login Discord belum diaktifkan di environment server.');if(!req.query.code||!state||!savedState||state.length!==savedState.length||!crypto.timingSafeEqual(Buffer.from(state),Buffer.from(savedState)))return res.status(400).send('Login Discord tidak valid atau kedaluwarsa. Silakan coba lagi.');try{const tokenResponse=await axios.post('https://discord.com/api/oauth2/token',new URLSearchParams({client_id:DISCORD_CLIENT_ID,client_secret:DISCORD_CLIENT_SECRET,grant_type:'authorization_code',code:String(req.query.code),redirect_uri:DISCORD_REDIRECT_URI}).toString(),{headers:{'Content-Type':'application/x-www-form-urlencoded'},timeout:15000});const accessToken=tokenResponse.data&&tokenResponse.data.access_token;if(!accessToken)throw new Error('Discord tidak memberikan access token');const headers={Authorization:`Bearer ${accessToken}`};const [profileResponse,guildsResponse]=await Promise.all([axios.get('https://discord.com/api/users/@me',{headers,timeout:15000}),axios.get('https://discord.com/api/users/@me/guilds',{headers,timeout:15000})]);const guilds=Array.isArray(guildsResponse.data)?guildsResponse.data:[];const guild=guilds.find(item=>item.id===DISCORD_GUILD_ID);if(!guild)return res.redirect('/?discord=not-member');const profile=profileResponse.data||{};const id=String(profile.id||'');const avatarHash=profile.avatar?String(profile.avatar):'';const user={id,username:String(profile.username||'Discord user'),displayName:String(profile.global_name||profile.username||'Discord user'),avatar:avatarHash,avatarUrl:avatarHash?discordImageUrl('avatars',id,avatarHash,128):discordDefaultAvatarUrl(profile),guildId:DISCORD_GUILD_ID,guildName:String(guild.name||'Komunitas Discord'),guildIconUrl:discordImageUrl('icons',DISCORD_GUILD_ID,guild.icon,64)};if(!user.id)throw new Error('Profil Discord tidak valid');res.setHeader('Set-Cookie',[clearDiscordCookies(req)[1],makeSessionCookie(req,user)]);res.redirect('/');}catch(error){console.error('[discord oauth]',error.response?`Discord returned HTTP ${error.response.status}`:error.message);res.redirect('/?discord=login-failed');}});
-app.get('/api/auth/me',(req,res)=>{const user=readDiscordSession(req);res.json({configured:DISCORD_AUTH_ENABLED,authenticated:!!user,user:user?{id:user.id,username:user.username,displayName:user.displayName||user.username,avatar:user.avatar,avatarUrl:user.avatarUrl||'',guild:{id:user.guildId,name:user.guildName||'Komunitas Discord',iconUrl:user.guildIconUrl||''}}:null});});
-app.post('/api/auth/logout',(req,res)=>{res.setHeader('Set-Cookie',clearDiscordCookies(req));res.json({success:true});});
-app.get('/api/health',async(req,res)=>{const y=await probeYtdlp();const f=await probeBin(FFMPEG_BIN,['-version']);const fp=await probeBin(FFPROBE_BIN,['-version']);res.json({ok:true,status:'online',message:"Backend LA'PARTY STUDIO aktif (SERVER MODE)!",mode:'server',ytdlp:y.ok?y.version:false,ffmpeg:f.ok?f.version.split(' ')[2]||true:false,ffprobe:fp.ok,cookies:!!findCookiesFile(),serverHasKey:!!ENV_API_KEY,queue:[...jobs.values()].filter(j=>j.status==='queued'||j.status==='running').length});});
-app.use('/api',requireDiscordAuth);
-app.get('/api/media-title',async(req,res)=>{const media=validateMediaUrl(req.query.url);if(media.error)return res.status(400).json({error:media.error});try{res.json({title:await lookupMediaTitle(media.url)});}catch(error){res.status(422).json({error:error.message||'Tidak bisa mengambil judul media.'});}});
-const upload=multer({dest:path.join(DATA_DIR,'files'),limits:{fileSize:400*1024*1024,files:1}});
-app.post('/api/jobs',upload.single('file'),(req,res)=>{try{const b=req.body||{};let source='url',url='',srcFile='',fileName='';if(req.file){source='file';srcFile=req.file.path;fileName=req.file.originalname||'audio';}else if(b.url){const v=validateMediaUrl(b.url);if(v.error)return res.status(400).json({error:v.error});url=v.url;}else return res.status(400).json({error:'Kirim URL atau upload file.'});const job=newJob({source,url,srcFile,fileName,name:clip(b.name||fileName||'Untitled',120),description:clip(b.description||'',1000),speed:b.speed,amplify:b.amplify,normalize:b.normalize!=='false'&&b.normalize!==false,fadeIn:b.fadeIn==='true'||b.fadeIn===true,fadeOut:b.fadeOut==='true'||b.fadeOut===true,trimStart:b.trimStart,partLen:b.partLen,bitrate:b.bitrate,autoUpload:b.autoUpload!=='false',ownerType:b.ownerType||ENV_OWNER_TYPE||'user',ownerId:b.ownerId||ENV_OWNER_ID,apiKey:(b.apiKey||req.headers['x-api-key']||'').toString().trim()});res.status(201).json({success:true,jobId:job.id,job:publicJob(job)});}catch(e){console.error('[jobs create]',e);res.status(500).json({error:e.message||'Gagal membuat job'});}});
-app.get('/api/jobs',(req,res)=>{const arr=[...jobs.values()].sort((a,b)=>b.createdAt-a.createdAt).map(publicJob);res.json({jobs:arr});});
-app.get('/api/jobs/:id',(req,res)=>{const j=jobs.get(req.params.id);if(!j)return res.status(404).json({error:'Job tidak ditemukan'});res.json({job:publicJob(j)});});
-app.get('/api/jobs/:id/download',(req,res)=>{const j=jobs.get(req.params.id);if(!j)return res.status(404).json({error:'Job tidak ditemukan'});if(j.mediaExpiredAt)return res.status(410).json({error:'File sementara sudah dihapus setelah 90 menit; riwayat job tetap tersedia.'});const idx=Number(req.query.part||1);const p=(j.parts||[]).find(x=>x.index===idx)||(j.parts||[])[0];if(!p||!p.file||!fs.existsSync(p.file))return res.status(404).json({error:'File part belum tersedia'});res.setHeader('Content-Type','audio/ogg');res.setHeader('Content-Disposition',`attachment; filename="${encodeURIComponent(p.name)}.ogg"`);res.sendFile(p.file);});
-app.post('/api/jobs/:id/retry',(req,res)=>{const j=jobs.get(req.params.id);if(!j)return res.status(404).json({error:'Job tidak ditemukan'});if(j.status==='running')return res.status(409).json({error:'Job masih jalan'});if(j.source==='file'&&j.mediaExpiredAt)return res.status(410).json({error:'File sumber sudah dihapus setelah 90 menit. Upload file lagi untuk memproses ulang.'});if(j.source==='url'&&j.mediaExpiredAt){j.srcFile='';j.parts=[];}j.mediaExpiredAt=0;j.mediaExpiresAt=0;j.finishedAt=0;setJob(j,{status:'queued',phase:'Diantrikan ulang…',progress:0,error:''});processQueue();res.json({success:true,job:publicJob(j)});});
-app.delete('/api/jobs/:id',(req,res)=>{const j=jobs.get(req.params.id);if(!j)return res.status(404).json({error:'Job tidak ditemukan'});if(j.status==='running')return res.status(409).json({error:'Job masih jalan, tunggu selesai'});for(const file of jobMediaPaths(j,FILES_DIR))safeUnlink(file);jobs.delete(j.id);saveJobs();res.json({success:true});});
-// Legacy routes (biar frontend lama tidak error)
-const legacyJobs=new Map();let legacyRunning=0;
-app.post('/api/download',(req,res)=>{const v=validateMediaUrl(req.body&&req.body.url);if(v.error)return res.status(400).json({error:v.error});const id=crypto.randomBytes(8).toString('hex');const job={id,status:'running',title:'',duration:null,file:null,error:null};legacyJobs.set(id,job);(async()=>{try{const outTpl=path.join(TMP_DIR,`${id}.%(ext)s`);await new Promise((resolve,reject)=>{let stderr='';const child=spawn(YTDLP_BIN,['--no-playlist','--no-warnings','-f','bestaudio[ext=m4a]/bestaudio/best','-o',outTpl,'--',v.url],{stdio:['ignore','pipe','pipe']});child.stderr.on('data',d=>{stderr+=d;});child.on('close',c=>c===0?resolve():reject(new Error(explainYtdlp(stderr))));});const files=fs.readdirSync(TMP_DIR).filter(f=>f.startsWith(id+'.'));job.file=path.join(TMP_DIR,files[0]);job.status='done';}catch(e){job.status='error';job.error=e.message;}})();res.status(202).json({jobId:id});});
-app.get('/api/download/:id',(req,res)=>{const j=legacyJobs.get(req.params.id);if(!j)return res.status(404).json({error:'Job tidak ditemukan'});res.json(j);});
-app.get('/api/download/:id/file',(req,res)=>{const j=legacyJobs.get(req.params.id);if(!j||j.status!=='done'||!j.file)return res.status(404).json({error:'File tidak tersedia'});res.sendFile(j.file,()=>{safeUnlink(j.file);legacyJobs.delete(j.id);});});
-app.post('/api/upload',upload.single('file'),async(req,res)=>{const file=req.file;try{const apiKey=String(req.headers['x-api-key']||req.body.apiKey||'').trim();const ownerType=String(req.body.ownerType||'user');const ownerId=String(req.body.ownerId||'').trim();if(!file)return res.status(400).json({error:'File tidak ada'});if(!apiKey)return res.status(400).json({error:'API key kosong'});if(file.size>MAX_ROBLOX_BYTES)return res.status(413).json({error:'File > 20 MB'});const form=new FormData();form.append('request',JSON.stringify({assetType:'Audio',displayName:clip(req.body.name||'Untitled',50),description:clip(req.body.description||'',1000),creationContext:{creator:ownerType==='group'?{groupId:ownerId}:{userId:ownerId}}}),{contentType:'application/json'});form.append('fileContent',fs.createReadStream(file.path),{filename:file.originalname||'audio.ogg',contentType:'audio/ogg',knownLength:file.size});const r=await axios.post(`${ROBLOX_BASE}/assets/v1/assets`,form,{headers:{'x-api-key':apiKey,...form.getHeaders()},maxBodyLength:Infinity,timeout:120000,validateStatus:()=>true});if(r.status>=400)return res.status(r.status).json({error:clip(JSON.stringify(r.data),400)});const d=r.data||{};res.json({success:true,operationId:d.operationId||null,assetId:d.done&&d.response?String(d.response.assetId):null});}catch(e){res.status(500).json({error:e.message});}finally{if(file)safeUnlink(file.path);}});
-app.get('/api/operation/:id',async(req,res)=>{const apiKey=String(req.headers['x-api-key']||'').trim();if(!apiKey)return res.status(400).json({error:'API key kosong'});try{const r=await axios.get(`${ROBLOX_BASE}/assets/v1/operations/${encodeURIComponent(req.params.id)}`,{headers:{'x-api-key':apiKey},timeout:30000,validateStatus:()=>true});if(r.status>=400)return res.status(r.status).json({error:clip(JSON.stringify(r.data),400)});const d=r.data||{};res.json({done:!!d.done,assetId:d.response?String(d.response.assetId):null,moderation:d.response&&d.response.moderationResult?String(d.response.moderationResult.moderationState).replace(/^MODERATION_STATE_/,''):null});}catch(e){res.status(502).json({error:e.message});}});
-app.get('/api/asset/:id',async(req,res)=>{const apiKey=String(req.headers['x-api-key']||'').trim();if(!apiKey)return res.status(400).json({error:'API key kosong'});try{const r=await axios.get(`${ROBLOX_BASE}/assets/v1/assets/${encodeURIComponent(req.params.id)}`,{headers:{'x-api-key':apiKey},params:{readMask:'moderationResult'},timeout:30000,validateStatus:()=>true});if(r.status>=400)return res.status(r.status).json({error:clip(JSON.stringify(r.data),400)});const m=r.data&&r.data.moderationResult&&r.data.moderationResult.moderationState;res.json({assetId:req.params.id,moderation:m?String(m).replace(/^MODERATION_STATE_/,''):null});}catch(e){res.status(502).json({error:e.message});}});
-app.use((err,req,res,next)=>{if(err&&err.code==='LIMIT_FILE_SIZE')return res.status(413).json({error:'File terlalu besar'});console.error('[error]',err&&err.message);res.status(500).json({error:err&&err.message||'Server error'});});
-process.on('unhandledRejection',e=>console.error('[unhandled]',e));
-app.listen(PORT,'0.0.0.0',async()=>{console.log(`✅ LA'PARTY STUDIO SERVER-MODE jalan di port ${PORT}`);console.log('[server-key]',ENV_API_KEY?'ada (env)':'belum di-set, job harus kirim apiKey');const y=await probeYtdlp();console.log('[yt-dlp]',y.ok?y.version:y.error);const f=await probeBin(FFMPEG_BIN,['-version']);console.log('[ffmpeg]',f.ok?'ok':'TIDAK ADA - install ffmpeg di Render!');processQueue();});
+
+// ───────────────────────── Error handler & start ─────────────────────────
+app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+  if (err && err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'File terlalu besar (maks 30 MB).' });
+  console.error('[error]', err && err.message);
+  res.status(500).json({ error: (err && err.message) || 'Server error' });
+});
+
+process.on('unhandledRejection', e => console.error('[unhandledRejection]', e));
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`✅ LA'PARTY STUDIO backend jalan di port ${PORT}`);
+  probeYtdlp().then(y => console.log('[yt-dlp]', y.ok ? 'v' + y.version : y.error));
+});
