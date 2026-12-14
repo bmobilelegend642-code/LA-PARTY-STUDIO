@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>LA'PARTY STUDIO — Audio & Asset Console</title>
+  <link id="web-favicon" rel="icon" href="https://ui-avatars.com/api/?name=LP&background=6366f1&color=fff&bold=true" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -366,6 +367,16 @@
       background: rgba(245, 158, 11, 0.16);
       color: var(--warning);
       border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .pill-owner {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(6, 182, 212, 0.16);
+      color: var(--accent-secondary);
+      border: 1px solid rgba(6, 182, 212, 0.35);
     }
 
     .drawer-footer-card {
@@ -944,6 +955,31 @@
     }
     .plan-price { font-size: 22px; font-weight: 800; font-family: var(--font-mono); }
     .plan-features { list-style: none; font-size: 12px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 6px; }
+
+    /* ===== LOGO PREVIEW BOX (OWNER) ===== */
+    .logo-edit-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .logo-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-preview-img {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--accent-secondary);
+      background: #0f172a;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -951,7 +987,7 @@
   <!-- DISCORD LOGIN & AUTO-JOIN SERVER GATE -->
   <div class="discord-gate" id="discord-auth-gate">
     <div class="gate-card">
-      <img class="gate-logo" src="https://ui-avatars.com/api/?name=LP&background=5865F2&color=fff&bold=true" alt="LA'PARTY STUDIO" />
+      <img id="gate-logo-img" class="gate-logo" src="https://ui-avatars.com/api/?name=LP&background=5865F2&color=fff&bold=true" alt="LA'PARTY STUDIO" />
       <h2 style="font-size:19px;font-weight:800;">Verifikasi Member Discord</h2>
       <p style="font-size:13px;color:var(--text-secondary);margin-top:5px;">
         Untuk menggunakan <strong>LA'PARTY STUDIO</strong>, kamu wajib login dan bergabung ke server Discord kami melalui prompt <strong>Authorize</strong>.
@@ -1032,7 +1068,7 @@
   <aside class="nav-drawer" id="nav-drawer" aria-label="Menu Utama">
     <div class="drawer-head">
       <div style="display:flex;align-items:center;gap:9px;">
-        <img class="brand-logo" style="width:30px;height:30px;" src="https://ui-avatars.com/api/?name=LP&background=6366f1&color=fff&bold=true" alt="Logo" />
+        <img id="drawer-logo-img" class="brand-logo" style="width:30px;height:30px;" src="https://ui-avatars.com/api/?name=LP&background=6366f1&color=fff&bold=true" alt="Logo" />
         <strong style="font-size:13px;">LA'PARTY MENU</strong>
       </div>
       <button type="button" class="icon-btn" style="width:30px;height:30px;" onclick="StudioApp.toggleDrawer(false)">✕</button>
@@ -1062,6 +1098,11 @@
       <button type="button" class="nav-item" onclick="StudioApp.toggleDrawer(false); StudioApp.openModal('modal-account')">
         <span class="nav-item-left"><span>⚙️</span> Akun Roblox &amp; API</span>
       </button>
+      <!-- Menu Setting Logo: Hanya muncul untuk Pemilik Web -->
+      <button type="button" class="nav-item" id="nav-owner-branding" style="display:none;" onclick="StudioApp.toggleDrawer(false); StudioApp.openModal('modal-branding')">
+        <span class="nav-item-left"><span>🎨</span> Pengaturan Logo Web</span>
+        <span class="pill-owner">OWNER</span>
+      </button>
       <button type="button" class="nav-item" onclick="StudioApp.toggleDrawer(false); StudioApp.openModal('modal-plans')">
         <span class="nav-item-left"><span>⚡</span> Upgrade Paket</span>
       </button>
@@ -1090,6 +1131,7 @@
     <div class="pop-head" id="pop-username">maulaiss5</div>
     <button type="button" class="pop-item" onclick="StudioApp.openModal('modal-plans')">🧾 Pesanan &amp; Paket</button>
     <button type="button" class="pop-item" onclick="StudioApp.openModal('modal-account')">⚙️ Pengaturan Akun</button>
+    <button type="button" class="pop-item" id="pop-owner-branding" style="display:none;" onclick="StudioApp.openModal('modal-branding')">🎨 Setting Logo Web</button>
     <button type="button" class="pop-item" onclick="StudioApp.toggleLanguage()">🌐 Bahasa: <strong id="lang-label">Indonesia</strong></button>
     <button type="button" class="pop-item danger" onclick="StudioApp.resetSession()">🚪 Keluar</button>
   </div>
@@ -1143,7 +1185,6 @@
       </div>
 
       <div class="split-grid">
-        <!-- Kolom Kiri -->
         <div class="panel-card">
           <div class="panel-subhead">
             <span>1. Sumber Audio &amp; Kuota</span>
@@ -1202,7 +1243,6 @@
           </div>
         </div>
 
-        <!-- Kolom Kanan -->
         <div class="panel-card">
           <div class="panel-subhead">
             <span>2. Pengaturan Lanjutan &amp; Eksekusi</span>
@@ -1282,7 +1322,7 @@
     </section>
 
     <!-- =========================================================
-         VIEW 2: AUDIO STUDIO (TRIM, EQ, SPEED, PITCH, FADE)
+         VIEW 2: AUDIO STUDIO
     ========================================================== -->
     <section id="view-studio" class="workspace-view">
       <div class="section-head">
@@ -1363,7 +1403,7 @@
     </section>
 
     <!-- =========================================================
-         VIEW 3: IZIN ASSET (BULK PERMISSIONS)
+         VIEW 3: IZIN ASSET
     ========================================================== -->
     <section id="view-permissions" class="workspace-view">
       <div class="section-head">
@@ -1547,20 +1587,75 @@
     </div>
   </div>
 
+  <!-- MODAL PENGATURAN LOGO WEB (KHUSUS PEMILIK WEB / OWNER) -->
+  <div class="modal-overlay" id="modal-branding" onclick="if(event.target===this) StudioApp.closeModals()">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="modal-top">
+        <div>
+          <h3 style="font-size:16px;">Pengaturan Logo Web <span class="pill-owner" style="margin-left:6px;">OWNER ONLY</span></h3>
+          <p style="font-size:11.5px;color:var(--text-secondary);">Hanya pemilik web yang dapat mengganti logo. Otomatis tampil untuk semua pengunjung.</p>
+        </div>
+        <button type="button" class="icon-btn" onclick="StudioApp.closeModals()">✕</button>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <!-- Logo Utama Web (Header, Menu Drawer & Favicon) -->
+        <div class="logo-edit-card">
+          <div style="font-size:12px;font-weight:700;">1. Logo Utama Web (Header, Menu &amp; Favicon)</div>
+          <div class="logo-preview-row">
+            <img id="preview-main-logo" class="logo-preview-img" src="https://ui-avatars.com/api/?name=LP&background=6366f1&color=fff&bold=true" alt="Preview Utama" />
+            <div style="flex:1;min-width:0;">
+              <input type="file" id="input-main-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden onchange="StudioApp.previewLogoFile(this, 'preview-main-logo')" />
+              <button type="button" class="btn-secondary" style="width:100%;" onclick="document.getElementById('input-main-logo-file').click()">📁 Pilih File Gambar (PNG/JPG/WEBP)</button>
+            </div>
+          </div>
+          <input type="url" class="input-field" id="input-main-logo-url" placeholder="Atau tempel URL gambar logo utama (https://...)" oninput="if(this.value.trim()) document.getElementById('preview-main-logo').src = this.value.trim()" />
+        </div>
+
+        <!-- Logo Layar Login Discord -->
+        <div class="logo-edit-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:12px;font-weight:700;">2. Logo Layar Login Discord</span>
+            <label style="font-size:11px;color:var(--accent-secondary);cursor:pointer;display:flex;align-items:center;gap:5px;">
+              <input type="checkbox" id="chk-sync-gate-logo" onchange="if(this.checked) document.getElementById('preview-gate-logo').src = document.getElementById('preview-main-logo').src" />
+              Samakan dengan Logo Utama
+            </label>
+          </div>
+          <div class="logo-preview-row">
+            <img id="preview-gate-logo" class="logo-preview-img" style="border-color:#5865F2;" src="https://ui-avatars.com/api/?name=LP&background=5865F2&color=fff&bold=true" alt="Preview Login" />
+            <div style="flex:1;min-width:0;">
+              <input type="file" id="input-gate-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden onchange="StudioApp.previewLogoFile(this, 'preview-gate-logo')" />
+              <button type="button" class="btn-secondary" style="width:100%;" onclick="document.getElementById('input-gate-logo-file').click()">📁 Pilih File Gambar Login</button>
+            </div>
+          </div>
+          <input type="url" class="input-field" id="input-gate-logo-url" placeholder="Atau tempel URL gambar logo login (https://...)" oninput="if(this.value.trim()) document.getElementById('preview-gate-logo').src = this.value.trim()" />
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-secondary" onclick="StudioApp.resetBranding()">↺ Reset Default</button>
+          <button type="button" class="btn-primary" id="btn-save-branding" onclick="StudioApp.saveBranding()">Simpan Semua Logo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     /* =========================================================================
-       CORE APP SHELL, DISCORD OAUTH GATE, & PERMANENT SETTINGS
+       CORE APP SHELL, DISCORD OAUTH GATE, & OWNER LOGO SETTINGS
     ========================================================================= */
     window.StudioApp = {
       state: {
         activeView: 'convert',
         lang: 'ID',
         promoApplied: false,
+        isOwner: false,
         plan: localStorage.getItem('lp_plan') || 'Free',
         discordUser: localStorage.getItem('lp_discord_user') || 'ousama_6',
         robloxUser: localStorage.getItem('lp_roblox_user') || 'maulaiss5',
         apiKey: localStorage.getItem('lp_api_key') || '',
-        targetId: localStorage.getItem('lp_target_id') || ''
+        targetId: localStorage.getItem('lp_target_id') || '',
+        mainLogoUrl: 'https://ui-avatars.com/api/?name=LP&background=6366f1&color=fff&bold=true',
+        gateLogoUrl: 'https://ui-avatars.com/api/?name=LP&background=5865F2&color=fff&bold=true'
       },
 
       authHeaders() {
@@ -1568,7 +1663,92 @@
         return tok ? { 'x-session-token': tok } : {};
       },
 
+      applyBranding(data) {
+        if (!data) return;
+        if (data.mainLogoUrl) {
+          this.state.mainLogoUrl = data.mainLogoUrl;
+          document.getElementById('web-logo-img').src = data.mainLogoUrl;
+          document.getElementById('drawer-logo-img').src = data.mainLogoUrl;
+          document.getElementById('web-favicon').href = data.mainLogoUrl;
+          document.getElementById('preview-main-logo').src = data.mainLogoUrl;
+          document.getElementById('input-main-logo-url').value = data.mainLogoUrl;
+        }
+        if (data.gateLogoUrl) {
+          this.state.gateLogoUrl = data.gateLogoUrl;
+          document.getElementById('gate-logo-img').src = data.gateLogoUrl;
+          document.getElementById('preview-gate-logo').src = data.gateLogoUrl;
+          document.getElementById('input-gate-logo-url').value = data.gateLogoUrl;
+        }
+      },
+
+      previewLogoFile(input, previewId) {
+        const file = input.files?.[0];
+        if (!file) return;
+        document.getElementById(previewId).src = URL.createObjectURL(file);
+      },
+
+      async saveBranding() {
+        const btn = document.getElementById('btn-save-branding');
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan Logo...';
+        try {
+          const fd = new FormData();
+          const mainFile = document.getElementById('input-main-logo-file').files?.[0];
+          const gateFile = document.getElementById('input-gate-logo-file').files?.[0];
+          const mainUrl = document.getElementById('input-main-logo-url').value.trim();
+          const gateUrl = document.getElementById('input-gate-logo-url').value.trim();
+          const syncGate = document.getElementById('chk-sync-gate-logo').checked;
+
+          if (mainFile) fd.append('mainLogoFile', mainFile);
+          if (gateFile) fd.append('gateLogoFile', gateFile);
+          if (mainUrl) fd.append('mainLogoUrl', mainUrl);
+          if (gateUrl) fd.append('gateLogoUrl', gateUrl);
+          if (syncGate) fd.append('syncGateLogo', '1');
+
+          const res = await fetch('/api/branding', {
+            method: 'POST',
+            headers: this.authHeaders(),
+            body: fd
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Gagal menyimpan logo');
+          this.applyBranding(data);
+          document.getElementById('input-main-logo-file').value = '';
+          document.getElementById('input-gate-logo-file').value = '';
+          this.closeModals();
+          alert('Logo web berhasil diperbarui!');
+        } catch (err) {
+          alert(err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Semua Logo';
+        }
+      },
+
+      async resetBranding() {
+        try {
+          const res = await fetch('/api/branding/reset', {
+            method: 'POST',
+            headers: this.authHeaders()
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Gagal reset logo');
+          this.applyBranding(data);
+          alert('Logo dikembalikan ke default.');
+        } catch (err) {
+          alert(err.message);
+        }
+      },
+
       async init() {
+        // 1. Muat logo branding publik terlebih dahulu (agar langsung muncul di gate login maupun header)
+        try {
+          const brandRes = await fetch('/api/branding');
+          if (brandRes.ok) {
+            this.applyBranding(await brandRes.json());
+          }
+        } catch (_) {}
+
         const urlParams = new URLSearchParams(window.location.search);
         const newTok = urlParams.get('session_token');
         const authErr = urlParams.get('auth_error');
@@ -1577,11 +1757,15 @@
           window.history.replaceState({}, document.title, window.location.pathname);
         }
 
-        // Cek status autentikasi & keanggotaan server Discord
+        // 2. Cek status autentikasi, keanggotaan server Discord, & status Owner
         try {
           const authRes = await fetch('/api/auth/me', { headers: this.authHeaders() });
           if (authRes.ok) {
             const authData = await authRes.json();
+            this.state.isOwner = Boolean(authData.isOwner);
+            document.getElementById('nav-owner-branding').style.display = this.state.isOwner ? 'flex' : 'none';
+            document.getElementById('pop-owner-branding').style.display = this.state.isOwner ? 'flex' : 'none';
+
             if (authData.inviteUrl) {
               document.getElementById('gate-invite-fallback').style.display = 'block';
               document.getElementById('gate-invite-link').href = authData.inviteUrl;
@@ -1613,7 +1797,7 @@
 
         this.syncAccountUI();
 
-        // Sinkronisasi API Key permanen dari server
+        // 3. Sinkronisasi API Key permanen dari server
         try {
           const res = await fetch('/api/settings', { headers: this.authHeaders() });
           if (res.ok) {
@@ -1971,7 +2155,7 @@
     };
 
     /* =========================================================================
-       MODULE 2: AUDIO STUDIO (WEB AUDIO EQ, WAVEFORM, TRIM, RATE)
+       MODULE 2: AUDIO STUDIO
     ========================================================================= */
     window.AudioStudio = {
       ctx: null,
