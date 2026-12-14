@@ -22,12 +22,14 @@ const MAX_ACTIVE_JOBS = parseInt(process.env.MAX_ACTIVE_JOBS || '8', 10);
 const ROBLOX_MAX_BYTES = 19.2 * 1024 * 1024;
 const FILE_TTL_MS = 60 * 60 * 1000;
 
-// Konfigurasi Discord OAuth2 + Auto-Join Guild
+// Konfigurasi Discord OAuth2 + Auto-Join Guild + Hak Pemilik Web
 const DISCORD_CLIENT_ID = (process.env.DISCORD_CLIENT_ID || '').trim();
 const DISCORD_CLIENT_SECRET = (process.env.DISCORD_CLIENT_SECRET || '').trim();
 const DISCORD_BOT_TOKEN = (process.env.DISCORD_BOT_TOKEN || '').trim();
 const DISCORD_GUILD_ID = (process.env.DISCORD_GUILD_ID || '').trim();
 const DISCORD_INVITE_URL = (process.env.DISCORD_INVITE_URL || '').trim();
+const OWNER_DISCORD_ID = (process.env.OWNER_DISCORD_ID || '').trim();
+const OWNER_DISCORD_USERNAME = (process.env.OWNER_DISCORD_USERNAME || 'ousama_6').trim().toLowerCase();
 const SESSION_SECRET = process.env.SESSION_SECRET || DISCORD_CLIENT_SECRET || 'laparty-studio-secret-2026';
 
 function isDiscordOAuthEnabled() {
@@ -50,11 +52,13 @@ function resolveDataDir() {
 const DATA_DIR = resolveDataDir();
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 const OUTPUT_DIR = path.join(DATA_DIR, 'outputs');
+const BRANDING_DIR = path.join(DATA_DIR, 'branding');
 const JOBS_FILE = path.join(DATA_DIR, 'jobs.json');
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+fs.mkdirSync(BRANDING_DIR, { recursive: true });
 
 if (process.env.YTDLP_AUTO_UPDATE !== '0') {
   try {
@@ -64,6 +68,7 @@ if (process.env.YTDLP_AUTO_UPDATE !== '0') {
 
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
+app.use('/branding', express.static(BRANDING_DIR));
 
 const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html'))
   ? path.join(__dirname, 'public')
@@ -76,8 +81,18 @@ const upload = multer({
   limits: { fileSize: 200 * 1024 * 1024 }
 });
 
+const logoUpload = multer({
+  dest: UPLOAD_DIR,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowed = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml', 'image/gif'];
+    if (allowed.includes(file.mimetype)) cb(null, true);
+    else cb(new Error('Format logo harus PNG, JPG, WEBP, SVG, atau GIF.'));
+  }
+});
+
 /* =========================================================================
-   SESSION & DISCORD OAUTH2 + AUTO-JOIN GUILD HELPERS
+   SESSION, DISCORD OAUTH2, & OWNER AUTHORIZATION
 ========================================================================= */
 function parseCookies(req) {
   const list = {};
@@ -117,6 +132,17 @@ function getSessionFromReq(req) {
   return verifySession(rawToken);
 }
 
+function isWebOwner(session) {
+  if (!isDiscordOAuthEnabled()) {
+    return (serverSettings.discordUser || '').trim().toLowerCase() === OWNER_DISCORD_USERNAME;
+  }
+  if (!session) return false;
+  if (OWNER_DISCORD_ID) {
+    return String(session.id) === OWNER_DISCORD_ID;
+  }
+  return String(session.username || '').trim().toLowerCase() === OWNER_DISCORD_USERNAME;
+}
+
 function getRedirectUri(req) {
   if (process.env.DISCORD_REDIRECT_URI) return process.env.DISCORD_REDIRECT_URI.trim();
   const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
@@ -150,14 +176,34 @@ function requireDiscordAuth(req, res, next) {
   next();
 }
 
+function requireWebOwner(req, res, next) {
+  const session = getSessionFromReq(req);
+  if (isDiscordOAuthEnabled() && (!session || !session.inGuild)) {
+    return res.status(401).json({ ok: false, error: 'Wajib login Discord terlebih dahulu.' });
+  }
+  if (!isWebOwner(session)) {
+    return res.status(403).json({
+      ok: false,
+      error: 'Akses ditolak: Pengaturan logo hanya dapat diubah oleh pemilik web.'
+    });
+  }
+  req.discordUser = session;
+  next();
+}
+
 /* =========================================================================
-   PENYIMPANAN PERMANEN API KEY ROBLOX (TIDAK PERNAH DIHAPUS)
+   PENYIMPANAN PERMANEN API KEY ROBLOX & BRANDING LOGO
 ========================================================================= */
+const DEFAULT_MAIN_LOGO = 'https://ui-avatars.com/api/?name=LP&background=6366f1&color=fff&bold=true';
+const DEFAULT_GATE_LOGO = 'https://ui-avatars.com/api/?name=LP&background=5865F2&color=fff&bold=true';
+
 let serverSettings = {
   apiKey: process.env.ROBLOX_API_KEY || '',
   targetId: process.env.ROBLOX_TARGET_ID || '',
   robloxUser: 'maulaiss5',
-  discordUser: 'ousama_6'
+  discordUser: 'ousama_6',
+  mainLogoUrl: DEFAULT_MAIN_LOGO,
+  gateLogoUrl: DEFAULT_GATE_LOGO
 };
 
 function loadSettings() {
@@ -176,6 +222,32 @@ function saveSettings(partial) {
 }
 
 loadSettings();
+
+function persistLogoFile(uploadedFile, prefix) {
+  const extMap = {
+    'image/png': '.png',
+    'image/jpeg': '.jpg',
+    'image/webp': '.webp',
+    'image/svg+xml': '.svg',
+    'image/gif': '.gif'
+  };
+  const ext = extMap[uploadedFile.mimetype] || path.extname(uploadedFile.originalname) || '.png';
+  const fileName = `${prefix}_${Date.now()}${ext}`;
+  const destPath = path.join(BRANDING_DIR, fileName);
+
+  // Hapus file lama dengan prefix sama agar disk tetap bersih
+  try {
+    for (const f of fs.readdirSync(BRANDING_DIR)) {
+      if (f.startsWith(prefix + '_')) {
+        fs.unlinkSync(path.join(BRANDING_DIR, f));
+      }
+    }
+  } catch (_) {}
+
+  fs.copyFileSync(uploadedFile.path, destPath);
+  try { fs.unlinkSync(uploadedFile.path); } catch (_) {}
+  return `/branding/${fileName}`;
+}
 
 const jobs = new Map();
 
@@ -211,10 +283,73 @@ function sanitizeJob(job) {
 loadPersistedJobs();
 
 /* =========================================================================
+   BRANDING / LOGO ROUTES (PUBLIC GET, OWNER-ONLY POST)
+========================================================================= */
+app.get('/api/branding', (req, res) => {
+  res.json({
+    ok: true,
+    mainLogoUrl: serverSettings.mainLogoUrl || DEFAULT_MAIN_LOGO,
+    gateLogoUrl: serverSettings.gateLogoUrl || serverSettings.mainLogoUrl || DEFAULT_GATE_LOGO
+  });
+});
+
+app.post(
+  '/api/branding',
+  requireWebOwner,
+  logoUpload.fields([
+    { name: 'mainLogoFile', maxCount: 1 },
+    { name: 'gateLogoFile', maxCount: 1 }
+  ]),
+  (req, res) => {
+    const updates = {};
+    const mainFile = req.files?.mainLogoFile?.[0];
+    const gateFile = req.files?.gateLogoFile?.[0];
+
+    if (mainFile) {
+      updates.mainLogoUrl = persistLogoFile(mainFile, 'main_logo');
+    } else if (typeof req.body?.mainLogoUrl === 'string' && req.body.mainLogoUrl.trim()) {
+      updates.mainLogoUrl = req.body.mainLogoUrl.trim();
+    }
+
+    if (gateFile) {
+      updates.gateLogoUrl = persistLogoFile(gateFile, 'gate_logo');
+    } else if (req.body?.syncGateLogo === '1' && (updates.mainLogoUrl || serverSettings.mainLogoUrl)) {
+      updates.gateLogoUrl = updates.mainLogoUrl || serverSettings.mainLogoUrl;
+    } else if (typeof req.body?.gateLogoUrl === 'string' && req.body.gateLogoUrl.trim()) {
+      updates.gateLogoUrl = req.body.gateLogoUrl.trim();
+    }
+
+    saveSettings(updates);
+    res.json({
+      ok: true,
+      mainLogoUrl: serverSettings.mainLogoUrl,
+      gateLogoUrl: serverSettings.gateLogoUrl
+    });
+  }
+);
+
+app.post('/api/branding/reset', requireWebOwner, (req, res) => {
+  try {
+    for (const f of fs.readdirSync(BRANDING_DIR)) {
+      fs.unlinkSync(path.join(BRANDING_DIR, f));
+    }
+  } catch (_) {}
+
+  saveSettings({
+    mainLogoUrl: DEFAULT_MAIN_LOGO,
+    gateLogoUrl: DEFAULT_GATE_LOGO
+  });
+
+  res.json({
+    ok: true,
+    mainLogoUrl: serverSettings.mainLogoUrl,
+    gateLogoUrl: serverSettings.gateLogoUrl
+  });
+});
+
+/* =========================================================================
    DISCORD AUTH ROUTES
 ========================================================================= */
-
-// 1. Redirect ke Discord OAuth2 Authorize Prompt (scope: identify + guilds + guilds.join)
 app.get('/auth/discord', (req, res) => {
   if (!isDiscordOAuthEnabled()) {
     return res.redirect('/?auth_error=not_configured');
@@ -240,7 +375,6 @@ app.get('/auth/discord', (req, res) => {
   res.redirect(`https://discord.com/api/oauth2/authorize?${params.toString()}`);
 });
 
-// 2. Callback setelah user klik "Authorize" di Discord
 app.get('/auth/discord/callback', async (req, res) => {
   const { code, state, error } = req.query;
   if (error || !code) {
@@ -270,14 +404,12 @@ app.get('/auth/discord/callback', async (req, res) => {
 
     const accessToken = tokenRes.data.access_token;
 
-    // Ambil data profil user Discord
     const userRes = await axios.get('https://discord.com/api/v10/users/@me', {
       headers: { Authorization: `Bearer ${accessToken}` },
       timeout: 15000
     });
     const u = userRes.data;
 
-    // Otomatis masukkan user ke server Discord melalui izin guilds.join
     try {
       await axios.put(
         `https://discord.com/api/v10/guilds/${DISCORD_GUILD_ID}/members/${u.id}`,
@@ -294,7 +426,6 @@ app.get('/auth/discord/callback', async (req, res) => {
       console.warn('guilds.join warning:', joinErr.response?.data || joinErr.message);
     }
 
-    // Verifikasi bahwa user benar-benar sudah berada di dalam server Discord
     const inGuild = await checkGuildMembership(u.id);
     if (!inGuild) {
       return res.redirect('/?auth_error=not_in_guild');
@@ -310,7 +441,7 @@ app.get('/auth/discord/callback', async (req, res) => {
       globalName: u.global_name || u.username,
       avatarUrl,
       inGuild: true,
-      exp: Date.now() + 30 * 24 * 60 * 60 * 1000 // Berlaku 30 hari
+      exp: Date.now() + 30 * 24 * 60 * 60 * 1000
     };
 
     const signed = signSession(sessionPayload);
@@ -321,7 +452,6 @@ app.get('/auth/discord/callback', async (req, res) => {
       maxAge: 30 * 24 * 60 * 60 * 1000
     });
 
-    saveSettings({ discordUser: u.username });
     res.redirect(`/?session_token=${encodeURIComponent(signed)}`);
   } catch (err) {
     console.error('Discord OAuth Error:', err.response?.data || err.message);
@@ -329,7 +459,6 @@ app.get('/auth/discord/callback', async (req, res) => {
   }
 });
 
-// 3. Cek status login & keanggotaan server Discord
 app.get('/api/auth/me', async (req, res) => {
   const oauthEnabled = isDiscordOAuthEnabled();
   if (!oauthEnabled) {
@@ -338,6 +467,7 @@ app.get('/api/auth/me', async (req, res) => {
       oauthEnabled: false,
       authenticated: true,
       inGuild: true,
+      isOwner: isWebOwner(null),
       inviteUrl: DISCORD_INVITE_URL,
       user: {
         username: serverSettings.discordUser || 'ousama_6',
@@ -354,6 +484,7 @@ app.get('/api/auth/me', async (req, res) => {
       oauthEnabled: true,
       authenticated: false,
       inGuild: false,
+      isOwner: false,
       inviteUrl: DISCORD_INVITE_URL
     });
   }
@@ -366,6 +497,7 @@ app.get('/api/auth/me', async (req, res) => {
       oauthEnabled: true,
       authenticated: false,
       inGuild: false,
+      isOwner: false,
       inviteUrl: DISCORD_INVITE_URL,
       reason: 'not_in_guild'
     });
@@ -376,12 +508,12 @@ app.get('/api/auth/me', async (req, res) => {
     oauthEnabled: true,
     authenticated: true,
     inGuild: true,
+    isOwner: isWebOwner(session),
     inviteUrl: DISCORD_INVITE_URL,
     user: session
   });
 });
 
-// 4. Logout sesi Discord
 app.post('/api/auth/logout', (req, res) => {
   res.clearCookie('lp_session');
   res.json({ ok: true });
@@ -716,7 +848,6 @@ async function processJob(job, uploadedFiles) {
 /* =========================================================================
    PROTECTED API ROUTES (WAJIB LOGIN & JOIN DISCORD)
 ========================================================================= */
-
 app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
@@ -1013,5 +1144,5 @@ if (KEEPALIVE_URL) {
 }
 
 app.listen(PORT, () => {
-  console.log(`LA'PARTY STUDIO Server aktif di port ${PORT} | DiscordGate=${isDiscordOAuthEnabled()}`);
+  console.log(`LA'PARTY STUDIO Server aktif di port ${PORT} | Owner=${OWNER_DISCORD_USERNAME}`);
 });
