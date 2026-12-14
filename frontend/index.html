@@ -1,1782 +1,897 @@
 <!DOCTYPE html>
 <html lang="id" data-theme="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LA'PARTY STUDIO - Roblox Audio Uploader Pro v2</title>
-<style>
-:root, [data-theme="dark"] {
-  --bg: #05050a;
-  --card: #11121c;
-  --card-2: #151725;
-  --border: #1e1f2e;
-  --border-hover: #2a2d45;
-  --text: #e6e8f3;
-  --muted: #8a8fa8;
-  --accent1: #7c3aed;
-  --accent2: #3b82f6;
-  --success: #22c55e;
-  --danger: #ef4444;
-  --warning: #f59e0b;
-  --gradient: linear-gradient(135deg, var(--accent1), var(--accent2));
-  --log-bg: #080910;
-  --header-bg: rgba(17,18,28,.7);
-}
-[data-theme="light"] {
-  --bg: #f3f4f6;
-  --card: #ffffff;
-  --card-2: #f9fafb;
-  --border: #e5e7eb;
-  --border-hover: #d1d5db;
-  --text: #111827;
-  --muted: #6b7280;
-  --accent1: #7c3aed;
-  --accent2: #2563eb;
-  --success: #16a34a;
-  --danger: #dc2626;
-  --warning: #d97706;
-  --gradient: linear-gradient(135deg, var(--accent1), var(--accent2));
-  --log-bg: #f8fafc;
-  --header-bg: rgba(255,255,255,.8);
-}
-* { margin:0; padding:0; box-sizing:border-box; }
-html, body { min-height:100%; }
-body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: radial-gradient(1200px 800px at 85% -10%, rgba(124,58,237,.12), transparent 60%),
-              radial-gradient(900px 700px at -15% 30%, rgba(59,130,246,.12), transparent 60%),
-              var(--bg);
-  background-attachment: fixed;
-  color: var(--text);
-  line-height: 1.6;
-  overflow-x: hidden;
-  transition: background-color .2s ease, color .2s ease;
-}
-.app { max-width: 1400px; margin: 0 auto; padding: 24px; }
-header {
-  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
-  margin-bottom: 24px; padding: 16px 20px;
-  background: var(--header-bg); backdrop-filter: blur(12px);
-  border:1px solid var(--border); border-radius: 16px;
-}
-.logo { display:flex; align-items:center; gap:12px; }
-.logo-icon { width:40px; height:40px; border-radius:12px; background:var(--gradient); display:grid; place-items:center; box-shadow: 0 8px 24px rgba(124,58,237,.3); }
-.logo h1 { font-size:18px; font-weight:700; letter-spacing:-.3px; }
-.badge { font-size:11px; padding:3px 8px; border-radius:20px; background:var(--gradient); font-weight:600; margin-left:8px; color:white; }
-.quota-info { font-size:13px; color:var(--muted); background:var(--card-2); padding:6px 14px; border-radius:20px; border:1px solid var(--border); }
-.quota-info span { color:var(--accent2); font-weight:600; }
-.status-dot { width:8px; height:8px; border-radius:50%; background:var(--muted); transition:.3s; }
-.status-dot.online { background:var(--success); box-shadow:0 0 10px var(--success); }
-.status-dot.offline { background:var(--danger); }
-.head-right { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LA'PARTY STUDIO — Audio & Asset Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #07090e;
+      --bg-surface: #0e121b;
+      --bg-elevated: #151b28;
+      --bg-glass: rgba(14, 18, 27, 0.82);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #f3f6fc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-primary: #6366f1;
+      --accent-secondary: #06b6d4;
+      --accent-gradient: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%);
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --header-h: 60px;
+      --drawer-w: 272px;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
 
-.grid { display:grid; grid-template-columns: 380px 1fr; gap:20px; align-items:start; }
-@media(max-width:1024px){ .grid{ grid-template-columns:1fr; } }
+    [data-theme="light"] {
+      --bg-base: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f8fafc;
+      --bg-glass: rgba(255, 255, 255, 0.88);
+      --border-subtle: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+    }
 
-.panel { background: var(--card); border:1px solid var(--border); border-radius:18px; overflow:hidden; box-shadow: 0 10px 40px rgba(0,0,0,.08); margin-bottom:20px; }
-.panel-header { padding:16px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
-.panel-header h2 { font-size:14px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); }
-.panel-body { padding:18px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
-.tabs { display:flex; gap:6px; background:var(--card-2); padding:6px; border-radius:12px; margin-bottom:16px; }
-.tab-btn { flex:1; padding:9px 12px; background:transparent; border:none; color:var(--muted); font-size:13px; font-weight:500; border-radius:8px; cursor:pointer; transition:.2s; display:flex; align-items:center; justify-content:center; gap:6px; }
-.tab-btn.active { background:var(--card); color:var(--text); box-shadow:0 2px 8px rgba(0,0,0,.1); }
-.tab-btn:hover:not(.active){ color:var(--text); }
-.tab-content { display:none; }
-.tab-content.active { display:block; animation:fadeIn .3s; }
-@keyframes fadeIn { from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:translateY(0)} }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100dvh;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
 
-.field { margin-bottom:14px; }
-.label { display:block; font-size:12px; font-weight:500; color:var(--muted); margin-bottom:6px; }
-.input, .textarea, .select { width:100%; padding:10px 12px; background:var(--card-2); border:1px solid var(--border); border-radius:10px; color:var(--text); font-size:14px; transition:.2s; font-family:inherit; }
-.input:focus, .textarea:focus, .select:focus { outline:none; border-color:var(--accent1); box-shadow:0 0 0 3px rgba(124,58,237,.15); }
-.hint { font-size:12px; color:var(--muted); margin-top:6px; }
-.muted { color:var(--muted); }
-.small { font-size:12px; }
-.nowrap { white-space:nowrap; }
+    /* ===== TOP PROMO RIBBON ===== */
+    .promo-strip {
+      background: var(--accent-gradient);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .promo-strip button {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 99px;
+      cursor: pointer;
+    }
 
-.dropzone { border:2px dashed var(--border); border-radius:14px; padding:32px 20px; text-align:center; cursor:pointer; transition:.2s; background:var(--card-2); }
-.dropzone:hover, .dropzone.dragover { border-color:var(--accent1); background:rgba(124,58,237,.08); }
+    /* ===== TOP COMMAND BAR (GARIS 3 DI KIRI SEBELAH LOGO) ===== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: var(--header-h);
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
 
-.btn { padding:10px 16px; border:none; border-radius:10px; font-size:14px; font-weight:600; cursor:pointer; transition:.2s; display:inline-flex; align-items:center; gap:8px; justify-content:center; white-space:nowrap; user-select:none; font-family:inherit; }
-.btn:disabled { opacity:.5; cursor:not-allowed; }
-.btn-primary { background:var(--gradient); color:white; box-shadow:0 4px 16px rgba(124,58,237,.25); }
-.btn-primary:hover:not(:disabled){ transform:translateY(-1px); box-shadow:0 6px 20px rgba(124,58,237,.35); }
-.btn-danger { background:var(--danger); color:#fff; }
-.btn-secondary { background:var(--card-2); color:var(--text); border:1px solid var(--border); }
-.btn-secondary:hover:not(:disabled){ border-color:var(--border-hover); }
-.btn-ghost { background:transparent; color:var(--muted); }
-.btn-ghost:hover:not(:disabled) { color:var(--text); background:var(--card-2); }
-.btn-sm { padding:7px 12px; font-size:13px; }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
 
-.waveform-container { background:var(--log-bg); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:16px; position:relative; overflow:hidden; }
-#waveform { width:100%; height:120px; display:block; cursor:pointer; }
-.wave-overlay { position:absolute; top:12px; bottom:12px; left:12px; right:12px; pointer-events:none; }
-.trim-shade { position:absolute; top:0; bottom:0; left:0; width:0; background:rgba(0,0,0,.45); border-right:2px solid var(--accent1); }
-[data-theme="light"] .trim-shade { background:rgba(255,255,255,.65); }
-.playhead { position:absolute; top:0; bottom:0; width:2px; left:0; background:#fff; box-shadow:0 0 6px rgba(255,255,255,.8); }
-[data-theme="light"] .playhead { background:#111827; box-shadow:none; }
+    /* Tombol Garis 3 (Hamburger) di sebelah kiri logo */
+    .btn-hamburger {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    }
+    .btn-hamburger:hover { border-color: var(--accent-primary); }
+    .btn-hamburger:active { transform: scale(0.95); }
 
-.player-controls { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
-.time-display { font-variant-numeric:tabular-nums; font-size:13px; color:var(--muted); min-width:110px; }
-.progress-bar { flex:1; height:6px; background:var(--card-2); border:1px solid var(--border); border-radius:3px; overflow:hidden; cursor:pointer; }
-.progress-bar.big { height:8px; cursor:default; }
-.progress-fill { height:100%; width:0%; background:var(--gradient); transition:width .08s linear; }
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: inherit;
+      min-width: 0;
+    }
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid var(--accent-secondary);
+      background: #111827;
+      flex-shrink: 0;
+    }
+    .brand-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .brand-title {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--accent-secondary);
+      text-transform: uppercase;
+    }
 
-.controls-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
-@media(max-width:560px){ .controls-grid { grid-template-columns:1fr; } }
-.control-group { background:var(--card-2); padding:12px; border-radius:10px; border:1px solid var(--border); }
-.control-label { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:6px; }
-.slider { width:100%; height:4px; -webkit-appearance:none; appearance:none; background:var(--border); border-radius:2px; outline:none; }
-.slider::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:14px; border-radius:50%; background:var(--text); cursor:pointer; }
-.slider::-moz-range-thumb { width:14px; height:14px; border-radius:50%; background:var(--text); cursor:pointer; border:none; }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
 
-.switch { display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none; }
-.switch input { display:none; }
-.switch-track { width:38px; height:22px; background:var(--border); border-radius:11px; position:relative; transition:.2s; }
-.switch-thumb { position:absolute; top:2px; left:2px; width:18px; height:18px; background:white; border-radius:50%; transition:.2s; }
-.switch input:checked + .switch-track { background:var(--gradient); }
-.switch input:checked + .switch-track .switch-thumb { transform:translateX(16px); }
+    .icon-btn {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .icon-btn:hover { border-color: var(--border-strong); }
+    .notif-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 99px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
 
-.plan-info { background:var(--card-2); border:1px dashed var(--border-hover); border-radius:10px; padding:10px 12px; font-size:13px; margin:14px 0 4px; }
-.plan-info b { color:var(--accent2); }
-.conv-box { margin-top:12px; }
-.conv-text { font-size:12px; color:var(--muted); margin-top:6px; }
+    .avatar-trigger {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 8px 3px 3px;
+      border-radius: 99px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .avatar-trigger img {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+    .avatar-name {
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+    }
+    @media (min-width: 640px) { .avatar-name { display: inline; } }
 
-.spinner { width:14px; height:14px; border:2px solid rgba(255,255,255,.25); border-top-color:currentColor; border-radius:50%; animation:spin .8s linear infinite; display:inline-block; vertical-align:-2px; }
-@keyframes spin { to{transform:rotate(360deg)} }
+    /* ===== SLIDE-OUT NAVIGATION DRAWER ===== */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 4, 10, 0.68);
+      backdrop-filter: blur(4px);
+      z-index: 48;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
 
-.badge-status { padding:4px 8px; border-radius:6px; font-size:11px; font-weight:600; background:var(--card-2); border:1px solid var(--border); }
-.badge-status.success { color:var(--success); border-color:rgba(34,197,94,.3); }
+    .nav-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--drawer-w);
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-subtle);
+      z-index: 50;
+      transform: translateX(-100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 14px;
+    }
+    .nav-drawer.open { transform: translateX(0); }
 
-.seg { display:inline-flex; background:var(--card-2); border:1px solid var(--border); border-radius:10px; padding:3px; }
-.seg button { border:0; background:transparent; color:var(--muted); padding:6px 12px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; }
-.seg button.active { background:var(--card); color:var(--text); box-shadow:0 1px 4px rgba(0,0,0,.2); }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 14px;
+    }
 
-.hist-tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-.table-wrap { overflow-x:auto; }
-.table-history { width:100%; border-collapse:collapse; font-size:13px; text-align:left; min-width:760px; }
-.table-history th { padding:12px; border-bottom:1px solid var(--border); color:var(--muted); font-weight:600; white-space:nowrap; }
-.table-history td { padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:middle; }
-.table-history tr:hover td { background:var(--card-2); }
-.chip { display:inline-flex; align-items:center; gap:6px; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:700; border:1px solid var(--border); background:var(--card-2); color:var(--muted); }
-.chip.ready { color:var(--accent2); border-color:rgba(59,130,246,.35); }
-.chip.busy { color:var(--warning); border-color:rgba(245,158,11,.4); }
-.chip.done { color:var(--success); border-color:rgba(34,197,94,.4); }
-.chip.failed { color:var(--danger); border-color:rgba(239,68,68,.4); }
-.err-text { color:var(--danger); font-size:11px; margin-top:4px; max-width:260px; word-break:break-word; }
-.asset-id { color:var(--accent2); cursor:pointer; font-size:13px; }
-.acts { display:flex; gap:6px; flex-wrap:nowrap; }
-.act-btn { border:1px solid var(--border); background:var(--card-2); color:var(--text); border-radius:8px; padding:5px 9px; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit; white-space:nowrap; }
-.act-btn:hover:not(:disabled) { border-color:var(--accent1); color:var(--accent1); }
-.act-btn:disabled { opacity:.45; cursor:not-allowed; }
-.act-btn.primary { background:var(--gradient); color:#fff; border-color:transparent; }
-.act-btn.primary:hover:not(:disabled) { color:#fff; filter:brightness(1.1); }
-.empty-row td { text-align:center; color:var(--muted); padding:26px !important; }
+    .drawer-section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 8px 10px 6px;
+    }
 
-.hidden { display:none !important; }
-.modal { position:fixed; inset:0; background:rgba(0,0,0,.75); backdrop-filter:blur(8px); display:none; place-items:center; z-index:1000; padding:20px; overflow:auto; }
-.modal.open { display:grid; }
-.acct { border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:14px; background:var(--card-2); }
-.acct.active { border-color:var(--accent1); }
-.acct-title { display:flex; align-items:center; gap:8px; font-weight:700; font-size:14px; margin-bottom:10px; cursor:pointer; }
-.acct-title input { accent-color:var(--accent1); }
-.key-row { display:flex; gap:8px; }
-.key-row .input { flex:1; min-width:0; }
-.two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      overflow-y: auto;
+    }
 
-.toast-container { position:fixed; bottom:20px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:8px; max-width:min(420px, calc(100vw - 40px)); }
-.toast { padding:12px 16px; background:var(--card); border:1px solid var(--border); border-left:4px solid var(--accent2); border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.25); animation:fadeIn .25s; }
-.toast.error { border-left-color:var(--danger); }
-.toast.success { border-left-color:var(--success); }
-.toast-title { font-weight:700; font-size:13px; margin-bottom:2px; }
-.toast-msg { font-size:13px; color:var(--muted); word-break:break-word; }
-</style>
+    .nav-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.18s;
+    }
+    .nav-item-left { display: flex; align-items: center; gap: 10px; }
+    .nav-item:hover { background: var(--bg-elevated); color: var(--text-primary); }
+    .nav-item.active {
+      background: rgba(99, 102, 241, 0.14);
+      border-color: rgba(99, 102, 241, 0.35);
+      color: var(--text-primary);
+    }
+    .nav-item.active svg { color: var(--accent-secondary); }
+
+    .pill-pro {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--warning);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .drawer-footer-card {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+    .quota-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+    .quota-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .quota-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-gradient);
+      transition: width 0.3s ease;
+    }
+
+    /* ===== MAIN SHELL & COMPACT TELEMETRY RIBBON ===== */
+    .app-main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+    }
+
+    .telemetry-ribbon {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    @media (min-width: 820px) {
+      .telemetry-ribbon { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .tele-chip {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tele-info { min-width: 0; }
+    .tele-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+    .tele-val {
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .tele-action {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .tele-action.accent {
+      background: var(--accent-gradient);
+      border: none;
+      color: #fff;
+    }
+
+    /* ===== WORKSPACE SECTIONS ===== */
+    .workspace-view { display: none; animation: fadeIn 0.2s ease; }
+    .workspace-view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .placeholder-panel {
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 28px 20px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+    }
+
+    /* ===== POPOVER DROPDOWNS (PROFIL & NOTIFIKASI) ===== */
+    .popover-menu {
+      position: fixed;
+      top: calc(var(--header-h) + 8px);
+      right: 14px;
+      width: 245px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      z-index: 45;
+      padding: 6px;
+      display: none;
+    }
+    .popover-menu.open { display: block; }
+    .pop-head {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 4px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .pop-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .pop-item:hover { background: var(--bg-elevated); }
+    .pop-item.danger { color: var(--danger); }
+
+    /* ===== MODAL SYSTEM (PAKET & KELOLA AKUN) ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 4, 10, 0.78);
+      backdrop-filter: blur(6px);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 780px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+    }
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .plan-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 720px) { .plan-grid { grid-template-columns: repeat(3, 1fr); } }
+    .plan-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .plan-card.popular { border-color: var(--accent-secondary); }
+    .plan-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: var(--accent-gradient);
+      color: #fff;
+      width: fit-content;
+    }
+    .plan-price { font-size: 22px; font-weight: 800; font-family: var(--font-mono); }
+    .plan-features { list-style: none; font-size: 12px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 6px; }
+    .btn-primary {
+      width: 100%;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent-gradient);
+      color: #fff;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .input-field {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      margin-top: 6px;
+    }
+  </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <div class="logo">
-      <div class="logo-icon">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-      </div>
-      <div><h1>LA'PARTY STUDIO <span class="badge">PRO v2</span></h1></div>
+
+  <!-- Promo Banner -->
+  <div class="promo-strip">
+    <span>Diskon 20% untuk semua paket membership</span>
+    <button type="button" onclick="StudioApp.openModal('modal-plans')">Gunakan →</button>
+  </div>
+
+  <!-- Top Command Bar: Garis 3 di Kiri Sebelah Logo Foto Web -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="btn-hamburger" id="btn-drawer-toggle" aria-label="Buka Menu Navigasi" onclick="StudioApp.toggleDrawer()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+
+      <a href="#convert" class="brand-box" onclick="event.preventDefault(); StudioApp.switchView('convert')">
+        <img id="web-logo-img" class="brand-logo" src="https://ui-avatars.com/api/?name=LP&background=6366f1&color=fff&bold=true" alt="LA'PARTY STUDIO Logo" />
+        <div class="brand-meta">
+          <span class="brand-title">LA'PARTY STUDIO</span>
+          <span class="brand-sub">Audio & Asset Pro</span>
+        </div>
+      </a>
     </div>
-    <div class="quota-info"><span>∞</span> konversi tersisa • <strong>Pro Plan (Owner)</strong></div>
-    <div class="head-right">
-      <button class="btn btn-secondary btn-sm" id="btnThemeToggle" title="Ubah Mode Tampilan">🌙 Dark</button>
-      <span class="small muted">Backend: <b id="backendTextDisplay">Menyambung…</b></span>
-      <div class="status-dot" id="backendStatus"></div>
-      <button class="btn btn-ghost btn-sm" id="btnSettings">API Config</button>
+
+    <div class="topbar-right">
+      <button type="button" class="icon-btn" aria-label="Notifikasi" onclick="StudioApp.togglePopover('pop-notif')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+        <span class="notif-badge" id="notif-count">1</span>
+      </button>
+
+      <button type="button" class="icon-btn" aria-label="Ganti Tema" onclick="StudioApp.toggleTheme()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+        </svg>
+      </button>
+
+      <button type="button" class="avatar-trigger" onclick="StudioApp.togglePopover('pop-profile')">
+        <img id="user-avatar-img" src="https://ui-avatars.com/api/?name=M5&background=06b6d4&color=fff" alt="Profil" />
+        <span class="avatar-name" id="header-username">maulaiss5</span>
+      </button>
     </div>
   </header>
 
-  <div class="grid">
-    <!-- KIRI: sumber audio -->
-    <div class="panel">
-      <div class="panel-header">
-        <h2>Sumber Audio</h2>
-        <span class="badge-status" id="sourceBadge">Belum dipilih</span>
+  <!-- Slide-Out Navigation Drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop" onclick="StudioApp.toggleDrawer(false)"></div>
+  <aside class="nav-drawer" id="nav-drawer" aria-label="Menu Utama">
+    <div class="drawer-head">
+      <div style="display:flex;align-items:center;gap:9px;">
+        <img class="brand-logo" style="width:30px;height:30px;" src="https://ui-avatars.com/api/?name=LP&background=6366f1&color=fff&bold=true" alt="Logo" />
+        <strong style="font-size:13px;">LA'PARTY MENU</strong>
       </div>
-      <div class="panel-body">
-        <div class="tabs">
-          <button class="tab-btn active" data-tab="url">Paste URL</button>
-          <button class="tab-btn" data-tab="file">Upload File</button>
-        </div>
-
-        <div class="tab-content active" id="tab-url">
-          <div class="field">
-            <label class="label" for="remoteUrl">Tempel URL (YouTube atau SoundCloud)</label>
-            <input type="url" class="input" id="remoteUrl" placeholder="https://youtube.com/watch?v=...">
-          </div>
-          <button class="btn btn-primary" style="width:100%" id="btnFetchRemote">
-            <span id="remoteBtnText">Ambil Audio</span>
-            <span class="spinner hidden" id="remoteSpinner"></span>
-          </button>
-          <p class="hint">Server mengunduh audionya. Atur di editor, lalu konversi dijalankan di server (mode server) atau di browser. Lagu panjang aman (dipotong otomatis jadi beberapa part).</p>
-        </div>
-
-        <div class="tab-content" id="tab-file">
-          <div class="dropzone" id="dropzone">
-            <div style="font-weight:600; margin-bottom:4px;">Drop file audio di sini</div>
-            <div class="small muted" style="margin-bottom:12px;">MP3, WAV, OGG, M4A, FLAC • boleh pilih banyak file sekaligus</div>
-            <button class="btn btn-secondary btn-sm" id="btnPickFile">Pilih File</button>
-            <input type="file" id="fileInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac,.aac,.opus" multiple hidden>
-          </div>
-          <p class="hint">1 file → dibuka di editor. Banyak file → langsung dikonversi satu per satu dengan pengaturan editor saat ini.</p>
-        </div>
-      </div>
+      <button type="button" class="icon-btn" style="width:30px;height:30px;" onclick="StudioApp.toggleDrawer(false)">✕</button>
     </div>
 
-    <!-- KANAN: editor -->
-    <div class="panel">
-      <div class="panel-header">
-        <h2>Editor &amp; Advanced Settings</h2>
-        <div style="display:flex; gap:8px;">
-          <span class="badge-status" id="durationBadge">00:00</span>
+    <div class="drawer-section-label">Workspace Utama</div>
+    <nav class="nav-list">
+      <button type="button" class="nav-item active" data-view="convert" onclick="StudioApp.switchView('convert')">
+        <span class="nav-item-left"><span>🎙️</span> Konversi Audio</span>
+      </button>
+      <button type="button" class="nav-item" data-view="studio" onclick="StudioApp.switchView('studio')">
+        <span class="nav-item-left"><span>🎛️</span> Audio Studio</span>
+      </button>
+      <button type="button" class="nav-item" data-view="permissions" onclick="StudioApp.switchView('permissions')">
+        <span class="nav-item-left"><span>🔐</span> Izin Asset</span>
+        <span class="pill-pro">PRO</span>
+      </button>
+      <button type="button" class="nav-item" data-view="spoofer" onclick="StudioApp.switchView('spoofer')">
+        <span class="nav-item-left"><span>🧬</span> Asset Spoofer</span>
+        <span class="pill-pro">PRO</span>
+      </button>
+
+      <div class="drawer-section-label" style="margin-top:8px;">Manajemen</div>
+      <button type="button" class="nav-item" data-view="history" onclick="StudioApp.switchView('history')">
+        <span class="nav-item-left"><span>📂</span> Riwayat & Aset Saya</span>
+      </button>
+      <button type="button" class="nav-item" onclick="StudioApp.toggleDrawer(false); StudioApp.openModal('modal-account')">
+        <span class="nav-item-left"><span>⚙️</span> Akun Roblox & API</span>
+      </button>
+      <button type="button" class="nav-item" onclick="StudioApp.toggleDrawer(false); StudioApp.openModal('modal-plans')">
+        <span class="nav-item-left"><span>⚡</span> Upgrade Paket</span>
+      </button>
+    </nav>
+
+    <div class="drawer-footer-card">
+      <div class="quota-row">
+        <span style="color:var(--text-secondary);">Kuota Harian</span>
+        <strong id="drawer-quota-text" style="font-family:var(--font-mono);">2 / 2</strong>
+      </div>
+      <div class="quota-bar"><div class="quota-fill" id="drawer-quota-fill" style="width:100%;"></div></div>
+      <button type="button" class="btn-primary" onclick="StudioApp.toggleDrawer(false); StudioApp.openModal('modal-plans')">Upgrade Unlimited</button>
+    </div>
+  </aside>
+
+  <!-- Popover Notifikasi -->
+  <div class="popover-menu" id="pop-notif" style="width:280px;">
+    <div class="pop-head">Notifikasi Sistem</div>
+    <div style="padding:10px;font-size:12px;color:var(--text-secondary);">
+      <strong>Server Siap:</strong> Pipeline konversi OGG Vorbis & auto-split &lt; 7 menit aktif.
+    </div>
+  </div>
+
+  <!-- Popover Profil -->
+  <div class="popover-menu" id="pop-profile">
+    <div class="pop-head" id="pop-username">maulaiss5</div>
+    <button type="button" class="pop-item" onclick="StudioApp.openModal('modal-plans')">🧾 Pesanan & Paket</button>
+    <button type="button" class="pop-item" onclick="StudioApp.openModal('modal-account')">⚙️ Pengaturan Akun</button>
+    <button type="button" class="pop-item" onclick="StudioApp.toggleLanguage()">🌐 Bahasa: <strong id="lang-label">Indonesia</strong></button>
+    <button type="button" class="pop-item danger" onclick="alert('Sesi keluar direset.')">🚪 Keluar</button>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="app-main">
+    <!-- Compact Telemetry Ribbon (Pengganti 2x2 Grid Besar) -->
+    <section class="telemetry-ribbon" aria-label="Ringkasan Akun">
+      <div class="tele-chip">
+        <div class="tele-info">
+          <div class="tele-label">Akun Discord</div>
+          <div class="tele-val" id="tele-discord">ousama_6</div>
+        </div>
+        <span style="width:8px;height:8px;border-radius:50%;background:var(--success);"></span>
+      </div>
+
+      <div class="tele-chip">
+        <div class="tele-info">
+          <div class="tele-label">Akun Roblox</div>
+          <div class="tele-val" id="tele-roblox">maulaiss5</div>
+        </div>
+        <button type="button" class="tele-action" onclick="StudioApp.openModal('modal-account')">Kelola</button>
+      </div>
+
+      <div class="tele-chip">
+        <div class="tele-info">
+          <div class="tele-label">Total Konversi</div>
+          <div class="tele-val" id="tele-total" style="font-family:var(--font-mono);">402 Audio</div>
         </div>
       </div>
-      <div class="panel-body">
-        <div id="emptyState" style="text-align:center; padding:40px 20px; color:var(--muted);">
-          <div style="font-weight:600; color:var(--text); margin-bottom:4px;">Belum ada audio</div>
-          <div style="font-size:13px;">Tempel URL atau pilih file audio lokal</div>
+
+      <div class="tele-chip">
+        <div class="tele-info">
+          <div class="tele-label">Plan Saat Ini</div>
+          <div class="tele-val" id="tele-plan">Free</div>
+        </div>
+        <button type="button" class="tele-action accent" onclick="StudioApp.openModal('modal-plans')">Upgrade</button>
+      </div>
+    </section>
+
+    <!-- Slot Modul (Akan diisi 1 per 1 di Tahap 2 - 5) -->
+    <section id="view-convert" class="workspace-view active">
+      <div class="placeholder-panel">Slot <strong>Tahap 2: Modul Konversi Audio</strong> siap dipasang di sini.</div>
+    </section>
+
+    <section id="view-studio" class="workspace-view">
+      <div class="placeholder-panel">Slot <strong>Tahap 3: Modul Audio Studio (Trim, EQ, Speed, Pitch)</strong> siap dipasang di sini.</div>
+    </section>
+
+    <section id="view-permissions" class="workspace-view">
+      <div class="placeholder-panel">Slot <strong>Tahap 4A: Modul Izin Asset (Bulk Permissions)</strong> siap dipasang di sini.</div>
+    </section>
+
+    <section id="view-spoofer" class="workspace-view">
+      <div class="placeholder-panel">Slot <strong>Tahap 4B: Modul Asset Spoofer</strong> siap dipasang di sini.</div>
+    </section>
+
+    <section id="view-history" class="workspace-view">
+      <div class="placeholder-panel">Slot <strong>Tahap 5: Riwayat Konversi & Aset Saya</strong> siap dipasang di sini.</div>
+    </section>
+  </main>
+
+  <!-- Modal Pilih Paket -->
+  <div class="modal-overlay" id="modal-plans" onclick="if(event.target===this) StudioApp.closeModals()">
+    <div class="modal-box">
+      <div class="modal-top">
+        <div>
+          <h3 style="font-size:17px;">Pilih Paket Membership</h3>
+          <p style="font-size:12px;color:var(--text-secondary);">Buka limit harian, Bulk Conversion, Izin Asset, & Asset Spoofer.</p>
+        </div>
+        <button type="button" class="icon-btn" onclick="StudioApp.closeModals()">✕</button>
+      </div>
+      <div class="plan-grid">
+        <div class="plan-card">
+          <div>
+            <span class="plan-tag" style="background:#334155;">1 DAY</span>
+            <div class="plan-price" style="margin-top:8px;">Rp 15.000</div>
+            <ul class="plan-features" style="margin-top:10px;">
+              <li>✓ Unlimited Conversions</li>
+              <li style="opacity:0.5;">✕ Bulk Conversion</li>
+              <li>✓ Unlimited Audio Parts & Studio</li>
+              <li>✓ Bulk Audio Permissions</li>
+            </ul>
+          </div>
+          <button type="button" class="btn-primary" onclick="StudioApp.selectPlan('1 Day')">Mulai Sekarang</button>
         </div>
 
-        <div id="editorState" class="hidden">
-          <div class="waveform-container">
-            <canvas id="waveform"></canvas>
-            <div class="wave-overlay">
-              <div class="trim-shade" id="trimShade"></div>
-              <div class="playhead" id="playhead"></div>
-            </div>
+        <div class="plan-card popular">
+          <div>
+            <span class="plan-tag">MOST POPULAR • 7 DAYS</span>
+            <div class="plan-price" style="margin-top:8px;">Rp 70.000</div>
+            <ul class="plan-features" style="margin-top:10px;">
+              <li>✓ Unlimited Conversions</li>
+              <li>✓ Hingga 10x Bulk Conversions</li>
+              <li>✓ Unlimited Audio Parts & Studio</li>
+              <li>✓ Priority Support & Bulk Permissions</li>
+            </ul>
           </div>
+          <button type="button" class="btn-primary" onclick="StudioApp.selectPlan('7 Days')">Mulai Sekarang</button>
+        </div>
 
-          <div class="player-controls">
-            <button class="btn btn-secondary btn-sm" id="btnPlay">Play</button>
-            <div class="time-display" id="timeDisplay">00:00 / 00:00</div>
-            <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
-            <button class="btn btn-ghost btn-sm" id="btnStop">Stop</button>
+        <div class="plan-card">
+          <div>
+            <span class="plan-tag" style="background:#10b981;">SAVE 69% • 30 DAYS</span>
+            <div class="plan-price" style="margin-top:8px;">Rp 140.000</div>
+            <ul class="plan-features" style="margin-top:10px;">
+              <li>✓ Unlimited Conversions & Bulk</li>
+              <li>✓ Unlimited Audio Parts & Studio</li>
+              <li>✓ Priority Support 24/7</li>
+              <li>✓ Full Asset Spoofer & Bulk Permissions</li>
+            </ul>
           </div>
-
-          <div class="controls-grid">
-            <div class="control-group">
-              <div class="control-label"><span>Speed</span><span id="speedVal">1.00x</span></div>
-              <input type="range" class="slider" id="speed" min="50" max="300" value="100">
-            </div>
-            <div class="control-group">
-              <div class="control-label"><span>Amplify (Penguat)</span><span id="amplifyVal">0 dB</span></div>
-              <input type="range" class="slider" id="amplify" min="-12" max="12" value="0">
-            </div>
-            <div class="control-group">
-              <div class="control-label"><span>Mulai Trim</span><span id="startLabel">0.0s</span></div>
-              <input type="range" class="slider" id="trimStart" min="0" max="100" value="0" step="0.1">
-            </div>
-            <div class="control-group">
-              <div class="control-label"><span>Maks Durasi per Part</span><span id="partLenLabel">07:00</span></div>
-              <input type="range" class="slider" id="partLen" min="60" max="420" value="420" step="10">
-            </div>
-          </div>
-
-          <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:16px;">
-            <label class="switch"><input type="checkbox" id="normalize" checked><span class="switch-track"><span class="switch-thumb"></span></span><span style="font-size:13px;">Normalize Peak</span></label>
-            <label class="switch"><input type="checkbox" id="fadeIn"><span class="switch-track"><span class="switch-thumb"></span></span><span style="font-size:13px;">Fade In 1s</span></label>
-            <label class="switch"><input type="checkbox" id="fadeOut"><span class="switch-track"><span class="switch-thumb"></span></span><span style="font-size:13px;">Fade Out 1s</span></label>
-            <label class="switch"><input type="checkbox" id="mono"><span class="switch-track"><span class="switch-thumb"></span></span><span style="font-size:13px;">Mono (±2× lebih cepat &amp; kecil)</span></label>
-          </div>
-
-          <div class="two">
-            <div class="field">
-              <label class="label" for="audioName">Nama Audio</label>
-              <input type="text" class="input" id="audioName" placeholder="My Audio Track">
-            </div>
-            <div class="field">
-              <label class="label" for="bitrate">Kualitas OGG</label>
-              <select class="select" id="bitrate">
-                <option value="128">±128 kbps (kecil)</option>
-                <option value="160">±160 kbps</option>
-                <option value="192" selected>±192 kbps (disarankan)</option>
-                <option value="256">±256 kbps</option>
-                <option value="320">±320 kbps (terbesar)</option>
-              </select>
-            </div>
-          </div>
-          <div class="field">
-            <label class="label" for="audioDesc">Deskripsi (Opsional)</label>
-            <input type="text" class="input" id="audioDesc" placeholder="LA'PARTY Upload">
-          </div>
-
-          <div class="plan-info" id="planInfo">—</div>
-          <p class="hint" style="margin-top:0">Batas Roblox: maks 7 menit &amp; 20 MB per audio. Lagu lebih panjang dipotong rata jadi beberapa part (diberi sisa aman ±3 detik).</p>
-
-          <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:14px;">
-            <label class="switch"><input type="checkbox" id="serverMode" checked><span class="switch-track"><span class="switch-thumb"></span></span><span style="font-size:13px;">Proses di server (tetap jalan walau HP ditinggal)</span></label>
-            <label class="switch" id="autoUploadWrap"><input type="checkbox" id="autoUpload" checked><span class="switch-track"><span class="switch-thumb"></span></span><span style="font-size:13px;">Upload otomatis ke Roblox</span></label>
-          </div>
-          <p class="hint" id="serverHint">Mode server: file dikirim sekali, lalu konversi, upload, dan pantau moderasi dikerjakan server. Kamu boleh tutup halaman atau pindah aplikasi; hasilnya muncul di Riwayat saat dibuka lagi.</p>
-          <button class="btn btn-primary" style="width:100%; margin-top:12px;" id="btnProcess">Kirim ke Server (jalan di latar belakang)</button>
-          <div class="conv-box hidden" id="convBox">
-            <div class="progress-bar big"><div class="progress-fill" id="convFill"></div></div>
-            <div class="conv-text" id="convText"></div>
-          </div>
+          <button type="button" class="btn-primary" onclick="StudioApp.selectPlan('30 Days')">Mulai Sekarang</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- RIWAYAT + UPLOAD -->
-  <div class="panel">
-    <div class="panel-header">
-      <h2>Riwayat &amp; Upload ke Roblox</h2>
-      <div class="hist-tools">
-        <span class="small muted">Upload ke:</span>
-        <div class="seg" id="histTarget">
-          <button data-t="user">Pribadi</button>
-          <button data-t="group">Komunitas</button>
+  <!-- Modal Kelola Akun Roblox & API Key -->
+  <div class="modal-overlay" id="modal-account" onclick="if(event.target===this) StudioApp.closeModals()">
+    <div class="modal-box" style="max-width:480px;">
+      <div class="modal-top">
+        <h3 style="font-size:16px;">Kelola Koneksi Roblox & Discord</h3>
+        <button type="button" class="icon-btn" onclick="StudioApp.closeModals()">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label style="font-size:12px;font-weight:600;">Username Roblox</label>
+          <input type="text" class="input-field" id="input-roblox-user" value="maulaiss5" />
         </div>
-        <span class="badge-status" id="apiStatus">API belum dikonfigurasi</span>
-        <button class="btn btn-secondary btn-sm" id="btnConfigApi">Set API Key</button>
+        <div>
+          <label style="font-size:12px;font-weight:600;">Roblox Open Cloud API Key</label>
+          <input type="password" class="input-field" id="input-roblox-key" placeholder="Tempel x-api-key Roblox Creator Hub..." />
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:600;">Target Upload (User ID / Group ID)</label>
+          <input type="text" class="input-field" id="input-target-id" placeholder="Contoh: user:123456 atau group:987654" />
+        </div>
+        <button type="button" class="btn-primary" onclick="StudioApp.saveAccount()">Simpan Konfigurasi</button>
       </div>
-    </div>
-    <div class="panel-header" style="border-top:0;">
-      <span class="small muted" id="historySummary">Belum ada riwayat.</span>
-      <div class="hist-tools">
-        <button class="btn btn-primary btn-sm" id="btnUploadAll">Upload Semua</button>
-        <button class="btn btn-secondary btn-sm" id="btnCheckMod">Cek Moderasi</button>
-        <button class="btn btn-secondary btn-sm" id="btnCopyAll">&lt;&gt; Copy All ID</button>
-        <button class="btn btn-ghost btn-sm" id="btnDeleteAll" style="color:var(--danger);">Delete All</button>
-      </div>
-    </div>
-    <div class="panel-body table-wrap" style="padding:0;">
-      <table class="table-history">
-        <thead>
-          <tr><th>Waktu</th><th>Nama Audio</th><th>Durasi</th><th>Asset ID</th><th>Status</th><th>Aksi</th></tr>
-        </thead>
-        <tbody id="historyBody"></tbody>
-      </table>
     </div>
   </div>
-</div>
 
-<!-- MODAL API -->
-<div class="modal" id="apiModal">
-  <div class="panel" style="width:100%; max-width:520px; margin:0;">
-    <div class="panel-header">
-      <h2>Akun Upload Roblox</h2>
-      <button class="btn btn-ghost btn-sm" id="btnCloseModal">Tutup</button>
-    </div>
-    <div class="panel-body">
-      <p class="hint" style="margin:0 0 14px;">Pilih akun tujuan upload. Isi salah satu atau keduanya. Data disimpan di browser ini saja.</p>
+  <script>
+    window.StudioApp = {
+      state: {
+        activeView: 'convert',
+        lang: 'ID',
+        plan: localStorage.getItem('lp_plan') || 'Free',
+        robloxUser: localStorage.getItem('lp_roblox_user') || 'maulaiss5',
+        apiKey: localStorage.getItem('lp_api_key') || '',
+        targetId: localStorage.getItem('lp_target_id') || ''
+      },
 
-      <div class="acct" id="acct-user">
-        <label class="acct-title"><input type="radio" name="target" value="user"> Akun Pribadi</label>
-        <div class="field">
-          <label class="label" for="keyUser">Roblox Open Cloud API Key</label>
-          <div class="key-row">
-            <input type="password" class="input" id="keyUser" placeholder="API key milik akunmu" autocomplete="off">
-            <button class="btn btn-secondary btn-sm toggle-key" data-for="keyUser" type="button">Lihat</button>
-          </div>
-        </div>
-        <div class="field" style="margin-bottom:0">
-          <label class="label" for="idUser">User ID</label>
-          <input type="text" class="input" id="idUser" placeholder="8377415030" inputmode="numeric" autocomplete="off">
-          <p class="hint">Angka di URL profil: roblox.com/users/<b>ID</b>/profile</p>
-        </div>
-      </div>
+      init() {
+        document.getElementById('tele-roblox').textContent = this.state.robloxUser;
+        document.getElementById('header-username').textContent = this.state.robloxUser;
+        document.getElementById('pop-username').textContent = this.state.robloxUser;
+        document.getElementById('tele-plan').textContent = this.state.plan;
+        document.getElementById('input-roblox-user').value = this.state.robloxUser;
+        document.getElementById('input-roblox-key').value = this.state.apiKey;
+        document.getElementById('input-target-id').value = this.state.targetId;
 
-      <div class="acct" id="acct-group">
-        <label class="acct-title"><input type="radio" name="target" value="group"> Komunitas (Group)</label>
-        <div class="field">
-          <label class="label" for="keyGroup">API Key milik Komunitas</label>
-          <div class="key-row">
-            <input type="password" class="input" id="keyGroup" placeholder="API key yang dibuat di komunitas" autocomplete="off">
-            <button class="btn btn-secondary btn-sm toggle-key" data-for="keyGroup" type="button">Lihat</button>
-          </div>
-        </div>
-        <div class="field" style="margin-bottom:0">
-          <label class="label" for="idGroup">Community / Group ID</label>
-          <input type="text" class="input" id="idGroup" placeholder="angka ID komunitas" inputmode="numeric" autocomplete="off">
-          <p class="hint">Di Creator Hub pilih komunitasnya dulu (kiri atas) → Credentials → Create API Key. Izin: Assets → Read + Write, IP 0.0.0.0/0. Key pribadi tidak bisa dipakai untuk komunitas.</p>
-        </div>
-      </div>
-
-      <button class="btn btn-primary" id="btnSaveApi" style="width:100%;">Simpan</button>
-      <div id="apiFeedback" style="margin-top:12px; font-size:13px;"></div>
-    </div>
-  </div>
-</div>
-
-<div class="toast-container" id="toasts"></div>
-
-<script>
-(() => {
-  'use strict';
-
-  /* ───────────────── Konstanta & helper ───────────────── */
-  const SR = 44100;                       // sample rate hasil (aman untuk OGG/MP3)
-  const SAFE_MARGIN = 3;                  // detik, sisa aman terhadap batas 7 menit Roblox
-  const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
-  const DEFAULT_DESC = "Uploaded via LA'PARTY STUDIO Pro v2";
-  const LS_KEY = 'laparty_uploader_v3';
-  const API = (() => {
-    const q = new URLSearchParams(location.search).get('api');
-    if (q) return q.replace(/\/+$/, '');
-    return location.protocol === 'file:' ? 'http://localhost:3000' : location.origin;
-  })();
-
-  const $ = s => document.querySelector(s);
-  const $$ = s => document.querySelectorAll(s);
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const clip = (s, n) => Array.from(String(s == null ? '' : s)).slice(0, n).join('');
-  const uid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-  const fmt = s => {
-    s = Math.max(0, Math.round(s || 0));
-    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-    const p = n => String(n).padStart(2, '0');
-    return h ? `${h}:${p(m)}:${p(sec)}` : `${p(m)}:${p(sec)}`;
-  };
-  const fmtSize = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
-  const fmtDate = t => new Date(t).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-  const safeFile = s => clip(String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').trim(), 80) || 'audio';
-
-  function el(tag, props, ...kids) {
-    const n = document.createElement(tag);
-    if (props) for (const [k, v] of Object.entries(props)) {
-      if (k === 'className') n.className = v;
-      else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
-      else if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v === true ? '' : v);
-    }
-    for (const k of kids) { if (k == null || k === false || k === '') continue; n.append(k instanceof Node ? k : document.createTextNode(String(k))); }
-    return n;
-  }
-
-  // Log disembunyikan: hanya ke console (error penting tampil lewat toast & status baris riwayat)
-  const log = (...a) => { try { console.log('[uploader]', ...a); } catch (_) {} };
-
-  function toast(msg, type = 'info', ms) {
-    const t = el('div', { className: 'toast ' + type },
-      el('div', { className: 'toast-title' }, type === 'error' ? 'Error' : type === 'success' ? 'Berhasil' : 'Info'),
-      el('div', { className: 'toast-msg' }, msg));
-    $('#toasts').appendChild(t);
-    setTimeout(() => t.remove(), ms || (type === 'error' ? 8000 : 4000));
-  }
-
-  async function fetchT(url, opts = {}, ms = 30000) {
-    const ac = new AbortController();
-    const t = setTimeout(() => ac.abort(), ms);
-    try { return await fetch(url, { ...opts, signal: ac.signal }); } finally { clearTimeout(t); }
-  }
-
-  function niceError(e) {
-    if (!e) return 'Terjadi kesalahan.';
-    if (e.name === 'AbortError') return 'Timeout. Kalau server gratis (Render) sedang tidur, tunggu sebentar lalu coba lagi.';
-    const m = String(e.message || e);
-    if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Tidak bisa menghubungi backend. Cek koneksi / pastikan server menyala.';
-    return m;
-  }
-
-  function copyText(text) {
-    const done = () => toast('Disalin ke clipboard.', 'success', 2000);
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done).catch(() => fallback());
-    } else fallback();
-    function fallback() {
-      const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); done(); } catch (_) { toast('Gagal menyalin.', 'error'); }
-      ta.remove();
-    }
-  }
-
-  // yield ke browser tanpa terkena throttle timer tab background
-  const mc = new MessageChannel(); let yieldRes = null;
-  mc.port1.onmessage = () => { const r = yieldRes; yieldRes = null; if (r) r(); };
-  const yieldNow = () => new Promise(r => { yieldRes = r; mc.port2.postMessage(0); });
-  let lastYield = 0;
-  const maybeYield = () => { const n = performance.now(); if (n - lastYield > 30) { lastYield = n; return yieldNow(); } return null; };
-
-  /* ───────────────── State ───────────────── */
-  const state = {
-    ctx: null, buf: null, peakAll: null, duration: 0, trimStart: 0,
-    sourceNode: null, gainNode: null, isPlaying: false, playOffset: 0, playStartCtx: 0, playRate: 1, pausePos: 0, raf: 0,
-    converting: false, cancel: false, uploadingAll: false, sending: false,
-    srcFile: null, srcUrl: '', srcDlId: '',
-    history: [], theme: 'dark',
-    cfg: { target: 'user', user: { apiKey: '', id: '8377415030' }, group: { apiKey: '', id: '' } },
-    form: {}
-  };
-
-  /* ───────────────── Pengaturan (localStorage) ───────────────── */
-  const defaultCfg = () => ({ target: 'user', user: { apiKey: '', id: '8377415030' }, group: { apiKey: '', id: '' } });
-  function loadSettings() {
-    let d = {};
-    try { d = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (_) {}
-    if (!d.cfg) { // migrasi dari versi lama
-      try {
-        const o = JSON.parse(localStorage.getItem('laparty_uploader_online_v2') || localStorage.getItem('laparty_uploader_local_v2') || 'null');
-        if (o && (o.apiKey || o.userId)) {
-          const cfg = defaultCfg(); const t = o.isGroup === 'true' ? 'group' : 'user';
-          cfg.target = t; cfg[t] = { apiKey: o.apiKey || '', id: o.userId || cfg[t].id };
-          d.cfg = cfg; d.theme = d.theme || o.theme;
-        }
-      } catch (_) {}
-    }
-    const base = defaultCfg(), c = d.cfg || {};
-    state.cfg = {
-      target: c.target === 'group' ? 'group' : 'user',
-      user: { ...base.user, ...(c.user || {}) },
-      group: { ...base.group, ...(c.group || {}) }
-    };
-    state.theme = d.theme === 'light' ? 'light' : 'dark';
-    state.form = d.form || {};
-  }
-  function saveSettings() {
-    try {
-      localStorage.setItem(LS_KEY, JSON.stringify({
-        cfg: state.cfg, theme: state.theme,
-        form: { bitrate: $('#bitrate').value, desc: $('#audioDesc').value, serverMode: $('#serverMode').checked, autoUpload: $('#autoUpload').checked }
-      }));
-    } catch (_) {}
-  }
-
-  function applyTheme(t) {
-    state.theme = t;
-    document.documentElement.setAttribute('data-theme', t);
-    $('#btnThemeToggle').textContent = t === 'dark' ? '🌙 Dark' : '☀️ Light';
-    if (state.buf) drawWaveform();
-  }
-
-  /* ───────────────── Status backend ───────────────── */
-  async function checkBackend(first) {
-    const dot = $('#backendStatus'), txt = $('#backendTextDisplay');
-    if (first) { dot.className = 'status-dot'; txt.textContent = 'Menyambung…'; }
-    try {
-      const r = await fetchT(API + '/api/health', {}, first ? 60000 : 10000);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const j = await r.json();
-      dot.className = 'status-dot online'; txt.textContent = 'Online';
-      dot.title = 'yt-dlp: ' + (j.ytdlp || 'tidak ada') + ' • cookies: ' + (j.cookies ? 'ada' : 'belum');
-    } catch (_) { dot.className = 'status-dot offline'; txt.textContent = 'Offline'; }
-  }
-
-  /* ───────────────── IndexedDB (riwayat + file hasil) ───────────────── */
-  const DB = {
-    db: null, ok: false,
-    open() {
-      return new Promise(resolve => {
-        try {
-          const rq = indexedDB.open('laparty-uploader', 1);
-          rq.onupgradeneeded = () => { rq.result.createObjectStore('parts', { keyPath: 'id' }); };
-          rq.onsuccess = () => { DB.db = rq.result; DB.ok = true; resolve(true); };
-          rq.onerror = () => resolve(false);
-          rq.onblocked = () => resolve(false);
-        } catch (_) { resolve(false); }
-      });
-    },
-    store(mode) { return DB.db.transaction('parts', mode).objectStore('parts'); },
-    all() { return new Promise(res => { if (!DB.ok) return res([]); try { const rq = DB.store('readonly').getAll(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); } catch (_) { res([]); } }); },
-    put(item) { return new Promise(res => { if (!DB.ok) return res(false); try { const rq = DB.store('readwrite').put(item); rq.onsuccess = () => res(true); rq.onerror = () => res(false); } catch (_) { res(false); } }); },
-    del(id) { return new Promise(res => { if (!DB.ok) return res(false); try { const rq = DB.store('readwrite').delete(id); rq.onsuccess = () => res(true); rq.onerror = () => res(false); } catch (_) { res(false); } }); },
-    clear() { return new Promise(res => { if (!DB.ok) return res(false); try { const rq = DB.store('readwrite').clear(); rq.onsuccess = () => res(true); rq.onerror = () => res(false); } catch (_) { res(false); } }); }
-  };
-
-  /* ───────────────── Audio: load & decode ───────────────── */
-  function getCtx() {
-    if (!state.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      try { state.ctx = new AC({ sampleRate: SR }); } catch (_) { state.ctx = new AC(); }
-    }
-    return state.ctx;
-  }
-
-  async function decodeBlob(blob) {
-    const ab = await blob.arrayBuffer();
-    const ctx = getCtx();
-    return await new Promise((resolve, reject) => {
-      const p = ctx.decodeAudioData(ab, resolve, reject);
-      if (p && p.catch) p.catch(reject);
-    });
-  }
-
-  async function loadAudio(blob, title) {
-    stopPlay();
-    let buf;
-    try { buf = await decodeBlob(blob); }
-    catch (_) { throw new Error('Gagal membaca audio (format tidak didukung, file rusak, atau terlalu besar untuk memori browser).'); }
-    state.buf = buf; state.duration = buf.duration; state.trimStart = 0; state.pausePos = 0; state.peakAll = null;
-    $('#emptyState').classList.add('hidden');
-    $('#editorState').classList.remove('hidden');
-    const ts = $('#trimStart');
-    ts.max = String(Math.max(1, Math.floor(buf.duration - 1)));
-    ts.value = '0';
-    $('#audioName').value = clip(title || '', 120);
-    $('#durationBadge').textContent = fmt(buf.duration);
-    updateLabels(); updatePlan(); drawWaveform(); updatePlayUI();
-    if (buf.duration > 3600) toast('Lagu lebih dari 60 menit — proses bisa berat di memori. Kalau browser hang, potong dulu filenya.', 'info', 7000);
-  }
-
-  function scanPeak(buf, fromSample) {
-    let peak = 0;
-    for (let c = 0; c < buf.numberOfChannels; c++) {
-      const d = buf.getChannelData(c);
-      for (let i = fromSample || 0; i < d.length; i++) { const v = d[i] < 0 ? -d[i] : d[i]; if (v > peak) peak = v; }
-    }
-    return peak;
-  }
-  function getPeakAll() { if (state.peakAll == null) state.peakAll = scanPeak(state.buf, 0); return state.peakAll; }
-
-  function drawWaveform() {
-    const canvas = $('#waveform');
-    if (!canvas.offsetWidth) return;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = canvas.offsetWidth * dpr; canvas.height = canvas.offsetHeight * dpr;
-    const g = canvas.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const W = canvas.offsetWidth, H = canvas.offsetHeight;
-    g.clearRect(0, 0, W, H);
-    if (!state.buf) return;
-    const data = state.buf.getChannelData(0);
-    const step = Math.max(1, Math.floor(data.length / W));
-    const stride = Math.max(1, Math.floor(step / 300));
-    const amp = H / 2;
-    const grad = g.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, '#7c3aed'); grad.addColorStop(1, '#2563eb');
-    g.fillStyle = grad;
-    for (let i = 0; i < W; i++) {
-      let mn = 1, mx = -1; const base = i * step;
-      for (let j = 0; j < step; j += stride) { const v = data[base + j]; if (v < mn) mn = v; if (v > mx) mx = v; }
-      if (mn > mx) { mn = 0; mx = 0; }
-      g.fillRect(i, (1 + mn) * amp, 1, Math.max(1, (mx - mn) * amp));
-    }
-  }
-
-  /* ───────────────── Label, rencana part ───────────────── */
-  const speedVal = () => clamp(Number($('#speed').value) / 100, 0.5, 3);
-
-  function plan() {
-    const speed = speedVal();
-    const cap = Math.max(30, Number($('#partLen').value) - SAFE_MARGIN);
-    const srcDur = Math.max(0.5, state.duration - state.trimStart);
-    const outDur = srcDur / speed;
-    const n = Math.max(1, Math.ceil(outDur / cap - 1e-9));
-    return { speed, cap, srcDur, outDur, n, per: outDur / n };
-  }
-
-  function updateLabels() {
-    $('#speedVal').textContent = speedVal().toFixed(2) + 'x';
-    $('#amplifyVal').textContent = $('#amplify').value + ' dB';
-    $('#startLabel').textContent = state.trimStart.toFixed(1) + 's';
-    $('#partLenLabel').textContent = fmt(Number($('#partLen').value));
-  }
-
-  function updatePlan() {
-    const box = $('#planInfo');
-    if (!state.buf) { box.textContent = '—'; return; }
-    const p = plan();
-    const kbps = Number($('#bitrate').value) || 192;
-    const est = fmtSize(p.per * kbps * 125 * ($('#mono').checked ? 0.5 : 1));
-    box.textContent = '';
-    box.append(
-      'Durasi hasil ', el('b', {}, fmt(p.outDur)), ' → ',
-      p.n === 1 ? el('b', {}, '1 file') : el('b', {}, p.n + ' part'),
-      p.n === 1 ? '' : ` (±${fmt(p.per)} per part)`,
-      ` • ≈ ${est} per file`
-    );
-    const shade = $('#trimShade');
-    shade.style.width = (state.duration ? (state.trimStart / state.duration) * 100 : 0) + '%';
-  }
-
-  /* ───────────────── Player preview ───────────────── */
-  function previewGain() {
-    if ($('#normalize').checked) { const pk = getPeakAll(); return pk > 0 ? 0.95 / pk : 1; }
-    return Math.pow(10, Number($('#amplify').value) / 20);
-  }
-  function curPos() {
-    if (state.isPlaying && state.ctx) return Math.min(state.duration, state.playOffset + (state.ctx.currentTime - state.playStartCtx) * state.playRate);
-    return state.pausePos;
-  }
-  function killSource() {
-    const s = state.sourceNode;
-    state.sourceNode = null;
-    if (s) { s.onended = null; try { s.stop(); } catch (_) {} try { s.disconnect(); } catch (_) {} }
-    if (state.gainNode) { try { state.gainNode.disconnect(); } catch (_) {} state.gainNode = null; }
-  }
-  function startPlay(from) {
-    if (!state.buf) return;
-    const ctx = getCtx(); if (ctx.state === 'suspended') ctx.resume();
-    killSource();
-    const pos = clamp(from != null ? from : (state.pausePos || state.trimStart), 0, Math.max(0, state.duration - 0.05));
-    const src = ctx.createBufferSource(); src.buffer = state.buf;
-    const rate = speedVal(); src.playbackRate.value = rate;
-    const g = ctx.createGain(); g.gain.value = previewGain();
-    src.connect(g).connect(ctx.destination);
-    src.onended = () => { if (state.sourceNode === src) { killSource(); state.isPlaying = false; state.pausePos = 0; cancelAnimationFrame(state.raf); updatePlayUI(); } };
-    src.start(0, pos);
-    state.sourceNode = src; state.gainNode = g; state.playOffset = pos; state.playStartCtx = ctx.currentTime; state.playRate = rate; state.isPlaying = true;
-    updatePlayUI(); tick();
-  }
-  function pausePlay() { if (!state.isPlaying) return; state.pausePos = curPos(); killSource(); state.isPlaying = false; cancelAnimationFrame(state.raf); updatePlayUI(); }
-  function stopPlay() { killSource(); state.isPlaying = false; state.pausePos = 0; cancelAnimationFrame(state.raf); updatePlayUI(); }
-  function seekTo(pos) { pos = clamp(pos, 0, state.duration); if (state.isPlaying) startPlay(pos); else { state.pausePos = pos; updatePlayUI(); } }
-  function applyLive() {
-    if (!state.isPlaying || !state.sourceNode) return;
-    const pos = curPos();
-    state.playOffset = pos; state.playStartCtx = state.ctx.currentTime; state.playRate = speedVal();
-    state.sourceNode.playbackRate.value = state.playRate;
-    if (state.gainNode) state.gainNode.gain.value = previewGain();
-  }
-  function tick() { updatePlayUI(); if (state.isPlaying) state.raf = requestAnimationFrame(tick); }
-  function updatePlayUI() {
-    const pos = state.buf ? curPos() : 0;
-    const pct = state.duration ? (pos / state.duration) * 100 : 0;
-    $('#btnPlay').textContent = state.isPlaying ? 'Pause' : 'Play';
-    $('#timeDisplay').textContent = `${fmt(pos)} / ${fmt(state.duration)}`;
-    $('#progressFill').style.width = pct + '%';
-    $('#playhead').style.left = `calc(${pct}% - 1px)`;
-  }
-
-  /* ───────────────── Encoder OGG Vorbis (wasm-media-encoders) ───────────────── */
-  const OGG_Q = { 128: 4, 160: 5, 192: 6, 256: 8, 320: 9 }; // skala kualitas Vorbis (±kbps)
-  const ENC_SOURCES = [
-    { js: API + '/vendor/wmenc/dist/umd/WasmMediaEncoder.min.js', wasm: API + '/vendor/wmenc/wasm/ogg.wasm' },
-    { js: 'https://unpkg.com/wasm-media-encoders@0.7.0/dist/umd/WasmMediaEncoder.min.js', wasm: 'https://unpkg.com/wasm-media-encoders@0.7.0/wasm/ogg.wasm' },
-    { js: 'https://cdn.jsdelivr.net/npm/wasm-media-encoders@0.7.0/dist/umd/WasmMediaEncoder.min.js', wasm: 'https://cdn.jsdelivr.net/npm/wasm-media-encoders@0.7.0/wasm/ogg.wasm' }
-  ];
-  let encPromise = null;
-  let encSrc = null;
-  function loadScript(src) {
-    return new Promise((res, rej) => {
-      const s = document.createElement('script'); s.src = src; s.async = true;
-      s.onload = res; s.onerror = () => { s.remove(); rej(new Error('gagal load ' + src)); };
-      document.head.appendChild(s);
-    });
-  }
-  function ensureEncoder() {
-    if (encPromise) return encPromise;
-    encPromise = (async () => {
-      for (const s of ENC_SOURCES) {
-        try {
-          if (!window.WasmMediaEncoder) await loadScript(s.js);
-          if (!window.WasmMediaEncoder || !window.WasmMediaEncoder.createEncoder) continue;
-          const enc = await window.WasmMediaEncoder.createEncoder('audio/ogg', s.wasm);
-          encSrc = s;
-          return enc;
-        } catch (_) { /* coba sumber berikutnya */ }
-      }
-      encPromise = null;
-      throw new Error('Encoder OGG gagal dimuat. Cek koneksi internet lalu coba lagi.');
-    })();
-    return encPromise;
-  }
-
-  function clampCopy(src, from, to) {
-    const out = new Float32Array(to - from);
-    for (let i = from, k = 0; i < to; i++, k++) { const v = src[i]; out[k] = v > 1 ? 1 : v < -1 ? -1 : v; }
-    return out;
-  }
-
-  // Encoder di thread utama: hanya cadangan kalau Web Worker tidak bisa dipakai
-  async function encodeOggMain(chans, sampleRate, kbps, onProg) {
-    const enc = await ensureEncoder();
-    enc.configure({ channels: chans.length, sampleRate, vbrQuality: OGG_Q[kbps] || 6 });
-    const total = chans[0].length, BLOCK = 44100;
-    const out = [];
-    for (let i = 0; i < total; i += BLOCK) {
-      if (state.cancel) throw new Error('CANCELLED');
-      const end = Math.min(total, i + BLOCK);
-      const data = enc.encode(chans.map(c => clampCopy(c, i, end)));
-      if (data && data.length) out.push(data.slice()); // hasil milik encoder: WAJIB disalin
-      const y = maybeYield();
-      if (y) { onProg(i / total); await y; }
-    }
-    const tail = enc.finalize();
-    if (tail && tail.length) out.push(tail.slice());
-    onProg(1);
-    return new Blob(out, { type: 'audio/ogg' });
-  }
-
-  // Encoder paralel: tiap part di-encode di Web Worker sendiri (UI tetap mulus, multi-core terpakai)
-  const WORKER_SRC = `
-    let enc = null;
-    self.onmessage = async (e) => {
-      const m = e.data;
-      try {
-        if (m.type === 'init') {
-          importScripts(m.js);
-          enc = await self.WasmMediaEncoder.createEncoder('audio/ogg', m.wasm);
-          self.postMessage({ type: 'ready' });
-        } else if (m.type === 'encode') {
-          enc.configure({ channels: m.channels.length, sampleRate: m.sampleRate, vbrQuality: m.quality });
-          const total = m.channels[0].length, BLOCK = 44100, out = [];
-          let last = 0;
-          for (let i = 0; i < total; i += BLOCK) {
-            const end = Math.min(total, i + BLOCK);
-            const subs = m.channels.map(c => c.subarray(i, end));
-            for (const a of subs) for (let k = 0; k < a.length; k++) { const v = a[k]; if (v > 1) a[k] = 1; else if (v < -1) a[k] = -1; else if (v !== v) a[k] = 0; }
-            const data = enc.encode(subs);
-            if (data.length) out.push(data.slice());
-            const now = Date.now();
-            if (now - last > 250) { last = now; self.postMessage({ type: 'progress', id: m.id, frac: i / total }); }
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('.popover-menu') && !e.target.closest('.topbar-right')) {
+            document.querySelectorAll('.popover-menu').forEach(p => p.classList.remove('open'));
           }
-          const tail = enc.finalize();
-          if (tail.length) out.push(tail.slice());
-          self.postMessage({ type: 'done', id: m.id, blob: new Blob(out, { type: 'audio/ogg' }) });
-        }
-      } catch (err) {
-        self.postMessage({ type: 'error', id: m.id, message: String((err && err.message) || err) });
-      }
-    };`;
-
-  function poolSizeFor(parts) {
-    const cores = navigator.hardwareConcurrency || 2;
-    const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-    return Math.max(1, Math.min(parts, mobile ? 2 : 4, cores - 1));
-  }
-
-  async function makePool(size) {
-    if (!window.Worker || !encSrc) throw new Error('Worker tidak tersedia');
-    const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }));
-    const abs = u => new URL(u, location.href).href;
-    const workers = [];
-    try {
-      const ready = await Promise.all(Array.from({ length: size }, () => new Promise(resolve => {
-        let w;
-        try { w = new Worker(url); } catch (_) { return resolve(null); }
-        const bad = () => { clearTimeout(timer); try { w.terminate(); } catch (_) {} resolve(null); };
-        const timer = setTimeout(bad, 30000);
-        w.onmessage = e => { if (e.data && e.data.type === 'ready') { clearTimeout(timer); resolve(w); } else if (e.data && e.data.type === 'error') bad(); };
-        w.onerror = bad;
-        w.postMessage({ type: 'init', js: abs(encSrc.js), wasm: abs(encSrc.wasm) });
-      })));
-      for (const w of ready) if (w) workers.push(w);
-    } finally { URL.revokeObjectURL(url); }
-    if (!workers.length) throw new Error('Worker gagal start');
-
-    const free = workers.slice(), waiters = [], aborters = new Set();
-    return {
-      size: workers.length,
-      acquire() { return free.length ? Promise.resolve(free.pop()) : new Promise(r => waiters.push(r)); },
-      release(w) { const r = waiters.shift(); if (r) r(w); else free.push(w); },
-      encode(w, channels, sampleRate, quality, onProg) {
-        return new Promise((resolve, reject) => {
-          const id = uid();
-          const fail = err => { aborters.delete(fail); reject(err); };
-          aborters.add(fail);
-          w.onmessage = e => {
-            const m = e.data;
-            if (!m || m.id !== id) return;
-            if (m.type === 'progress') onProg(m.frac);
-            else if (m.type === 'done') { aborters.delete(fail); resolve(m.blob); }
-            else if (m.type === 'error') fail(new Error(m.message));
-          };
-          w.onerror = ev => fail(new Error(ev.message || 'Worker error'));
-          w.postMessage({ type: 'encode', id, channels, sampleRate, quality }, channels.map(c => c.buffer));
         });
       },
-      terminate() {
-        workers.forEach(w => { try { w.terminate(); } catch (_) {} });
-        aborters.forEach(f => f(new Error('CANCELLED')));
-        aborters.clear();
+
+      toggleDrawer(force) {
+        const drawer = document.getElementById('nav-drawer');
+        const backdrop = document.getElementById('drawer-backdrop');
+        const next = typeof force === 'boolean' ? force : !drawer.classList.contains('open');
+        drawer.classList.toggle('open', next);
+        backdrop.classList.toggle('open', next);
+      },
+
+      switchView(viewId) {
+        this.state.activeView = viewId;
+        document.querySelectorAll('.workspace-view').forEach(v => v.classList.remove('active'));
+        const target = document.getElementById('view-' + viewId);
+        if (target) target.classList.add('active');
+
+        document.querySelectorAll('.nav-item').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.view === viewId);
+        });
+        this.toggleDrawer(false);
+      },
+
+      togglePopover(id) {
+        const el = document.getElementById(id);
+        const isOpen = el.classList.contains('open');
+        document.querySelectorAll('.popover-menu').forEach(p => p.classList.remove('open'));
+        if (!isOpen) el.classList.add('open');
+      },
+
+      toggleTheme() {
+        const html = document.documentElement;
+        html.setAttribute('data-theme', html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      },
+
+      toggleLanguage() {
+        this.state.lang = this.state.lang === 'ID' ? 'EN' : 'ID';
+        document.getElementById('lang-label').textContent = this.state.lang === 'ID' ? 'Indonesia' : 'English';
+      },
+
+      openModal(id) {
+        this.closeModals();
+        document.getElementById(id)?.classList.add('open');
+      },
+
+      closeModals() {
+        document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open'));
+      },
+
+      saveAccount() {
+        this.state.robloxUser = document.getElementById('input-roblox-user').value.trim() || 'maulaiss5';
+        this.state.apiKey = document.getElementById('input-roblox-key').value.trim();
+        this.state.targetId = document.getElementById('input-target-id').value.trim();
+        localStorage.setItem('lp_roblox_user', this.state.robloxUser);
+        localStorage.setItem('lp_api_key', this.state.apiKey);
+        localStorage.setItem('lp_target_id', this.state.targetId);
+        document.getElementById('tele-roblox').textContent = this.state.robloxUser;
+        document.getElementById('header-username').textContent = this.state.robloxUser;
+        document.getElementById('pop-username').textContent = this.state.robloxUser;
+        this.closeModals();
+      },
+
+      selectPlan(planName) {
+        this.state.plan = planName;
+        localStorage.setItem('lp_plan', planName);
+        document.getElementById('tele-plan').textContent = planName;
+        this.closeModals();
       }
     };
-  }
 
-  /* ───────────────── Konversi + split part ───────────────── */
-  function procLabel() { return $('#serverMode') && $('#serverMode').checked ? 'Kirim ke Server (jalan di latar belakang)' : 'Konversi & Tambah ke Riwayat'; }
-  function setSending(on, text) {
-    state.sending = on;
-    $('#convBox').classList.toggle('hidden', !on);
-    const b = $('#btnProcess');
-    b.disabled = on;
-    b.textContent = on ? 'Mengirim ke server…' : procLabel();
-    $('#convFill').style.width = '0%';
-    $('#convText').textContent = on ? (text || '') : '';
-  }
-  function setConvUI(on) {
-    $('#convBox').classList.toggle('hidden', !on);
-    const b = $('#btnProcess');
-    b.textContent = on ? 'Batal' : procLabel();
-    b.classList.toggle('btn-danger', on);
-    b.classList.toggle('btn-primary', !on);
-    if (!on) { $('#convFill').style.width = '0%'; $('#convText').textContent = ''; }
-  }
-  function setConv(frac, text) {
-    $('#convFill').style.width = clamp(frac * 100, 0, 100).toFixed(1) + '%';
-    if (text != null) $('#convText').textContent = text;
-  }
-
-  function partName(title, i, n) {
-    if (n === 1) return clip(title, 50);
-    const suffix = ` (${i + 1}/${n})`;
-    return clip(title, 50 - suffix.length) + suffix;
-  }
-
-  // Siapkan PCM satu part. Cepat: kalau speed 1x, cukup salin + gain + fade (tanpa render offline).
-  async function producePcm(buf, i, n, o) {
-    const f0 = i * o.baseFrames;
-    const frames = i === n - 1 ? o.totalFrames - f0 : o.baseFrames;
-    const T = frames / SR;
-    const fl = Math.min(1, T / 2);
-    const doIn = o.fadeIn && i === 0, doOut = o.fadeOut && i === n - 1;
-    const chans = [];
-
-    if (o.fast) {
-      const startFrame = Math.round(state.trimStart * buf.sampleRate) + f0;
-      const flF = Math.max(1, Math.round(fl * SR));
-      if (o.mono) { // gabung L+R jadi 1 channel: encode ±2× lebih cepat, file ±setengah
-        const a = buf.getChannelData(0), b = buf.getChannelData(1), dst = new Float32Array(frames), gain = o.gain;
-        for (let k = 0; k < frames; k++) {
-          const idx = startFrame + k;
-          let g = gain;
-          if (doIn && k < flF) g *= k / flF;
-          if (doOut && k >= frames - flF) g *= (frames - k) / flF;
-          dst[k] = (idx < a.length ? (a[idx] + b[idx]) * 0.5 : 0) * g;
-        }
-        return { chans: [dst], T };
-      }
-      for (let c = 0; c < o.chs; c++) {
-        const src = buf.getChannelData(c), dst = new Float32Array(frames), gain = o.gain;
-        for (let k = 0; k < frames; k++) {
-          const idx = startFrame + k;
-          let g = gain;
-          if (doIn && k < flF) g *= k / flF;
-          if (doOut && k >= frames - flF) g *= (frames - k) / flF;
-          dst[k] = (idx < src.length ? src[idx] : 0) * g;
-        }
-        chans.push(dst);
-        const y = maybeYield(); if (y) await y;
-      }
-      return { chans, T };
-    }
-
-    // jalur render offline (speed ≠ 1x, atau channel/sample rate tidak standar)
-    await yieldNow();
-    const srcOffset = state.trimStart + (f0 / SR) * o.speed;
-    const srcLen = T * o.speed;
-    const off = new OfflineAudioContext(o.chs, frames, SR);
-    const src = off.createBufferSource();
-    src.buffer = buf; src.playbackRate.value = o.speed;
-    const g = off.createGain();
-    g.gain.setValueAtTime(doIn ? 0 : o.gain, 0);
-    if (doIn) g.gain.linearRampToValueAtTime(o.gain, fl);
-    if (doOut) { g.gain.setValueAtTime(o.gain, Math.max(0, T - fl)); g.gain.linearRampToValueAtTime(0, T); }
-    src.connect(g).connect(off.destination);
-    src.start(0, srcOffset, srcLen);
-    const rendered = await off.startRendering();
-    for (let c = 0; c < o.chs; c++) { const a = new Float32Array(frames); rendered.copyFromChannel(a, c); chans.push(a); }
-    return { chans, T };
-  }
-
-  async function convertCurrent(opts = {}) {
-    if (!state.buf || state.converting) return 0;
-    state.converting = true; state.cancel = false; state.abortConv = null;
-    setConvUI(true);
-    const batchLabel = opts.batchLabel ? opts.batchLabel + ' • ' : '';
-    const t0 = performance.now();
-    let made = 0, pool = null;
-    try {
-      setConv(0, batchLabel + 'Menyiapkan encoder OGG…');
-      await ensureEncoder();
-      const buf = state.buf;
-      const { speed, n, outDur } = plan();
-      const kbps = Number($('#bitrate').value) || 192;
-      const quality = OGG_Q[kbps] || 6;
-      const title = clip(($('#audioName').value || '').trim(), 120) || 'Untitled';
-      const desc = ($('#audioDesc').value || '').trim() || DEFAULT_DESC;
-
-      let gain;
-      if ($('#normalize').checked) {
-        setConv(0, batchLabel + 'Menghitung level audio…');
-        await yieldNow();
-        const pk = scanPeak(buf, Math.floor(state.trimStart * buf.sampleRate));
-        gain = pk > 0 ? 0.95 / pk : 1;
-      } else gain = Math.pow(10, Number($('#amplify').value) / 20);
-
-      const totalFrames = Math.max(1, Math.round(outDur * SR));
-      const o = {
-        speed, gain, totalFrames, baseFrames: Math.floor(totalFrames / n),
-        chs: $('#mono').checked ? 1 : Math.min(2, buf.numberOfChannels),
-        mono: $('#mono').checked && buf.numberOfChannels > 1,
-        fadeIn: $('#fadeIn').checked, fadeOut: $('#fadeOut').checked,
-        fast: speed === 1 && buf.sampleRate === SR && buf.numberOfChannels <= 2
-      };
-      const songId = uid(), songCreated = Date.now();
-
-      try { pool = await makePool(poolSizeFor(n)); } catch (_) { pool = null; }
-      if (pool) state.abortConv = () => pool.terminate();
-
-      const prog = new Array(n).fill(0);
-      let finished = 0;
-      const report = () => setConv(prog.reduce((a, b) => a + b, 0) / n,
-        `${batchLabel}${finished}/${n} part selesai${pool && pool.size > 1 ? ` • ${pool.size} proses paralel` : ''}`);
-
-      const finishPart = async (i, T, blob) => {
-        const item = {
-          id: uid(), songId, songCreated, created: Date.now(),
-          partIndex: i + 1, partCount: n,
-          name: partName(title, i, n), desc,
-          duration: T, size: blob.size, bitrate: kbps, ext: 'ogg', blob,
-          status: 'ready', assetId: '', operationId: '', moderation: '', error: '', ownerType: '', ownerId: ''
-        };
-        if (blob.size > MAX_UPLOAD_BYTES) item.error = 'Ukuran melebihi 20 MB — turunkan kualitas OGG atau perpendek durasi part.';
-        state.history.push(item);
-        const saved = await DB.put(item);
-        if (!saved && DB.ok) toast('Penyimpanan browser penuh — hasil ini hanya ada di memori (jangan refresh).', 'error');
-        renderHistory();
-        made++; finished++; prog[i] = 1; report();
-      };
-
-      const jobs = [];
-      for (let i = 0; i < n; i++) {
-        if (state.cancel) throw new Error('CANCELLED');
-        let w = null;
-        if (pool) { w = await pool.acquire(); if (state.cancel) { pool.release(w); throw new Error('CANCELLED'); } }
-        let pcm;
-        try { pcm = await producePcm(buf, i, n, o); } catch (e) { if (w) pool.release(w); throw e; }
-        prog[i] = 0.05; report();
-        const onProg = f => { prog[i] = 0.05 + 0.95 * f; report(); };
-        if (pool) {
-          const job = pool.encode(w, pcm.chans, SR, quality, onProg)
-            .then(blob => { pool.release(w); return finishPart(i, pcm.T, blob); }, err => { pool.release(w); throw err; });
-          job.catch(() => {}); // cegah "unhandled rejection"; hasil asli tetap dibaca di bawah
-          jobs.push(job);
-        } else {
-          const blob = await encodeOggMain(pcm.chans, SR, kbps, onProg);
-          await finishPart(i, pcm.T, blob);
-        }
-      }
-      const results = await Promise.allSettled(jobs);
-      const bad = results.find(r => r.status === 'rejected');
-      if (bad) throw bad.reason;
-      if (state.cancel) throw new Error('CANCELLED');
-
-      const secs = (performance.now() - t0) / 1000;
-      if (!opts.batch) toast(`${made} file OGG masuk ke Riwayat (${secs.toFixed(1)} dtk). Klik Upload di baris untuk kirim ke Roblox.`, 'success');
-    } catch (e) {
-      if (e && e.message === 'CANCELLED') toast(made ? `Dibatalkan. ${made} part sudah masuk Riwayat.` : 'Konversi dibatalkan.', 'info');
-      else { log('convert error', e); toast('Gagal konversi: ' + niceError(e), 'error'); }
-    } finally {
-      if (pool) pool.terminate();
-      state.abortConv = null;
-      state.converting = false;
-      setConvUI(false);
-      saveSettings();
-    }
-    return made;
-  }
-
-  /* ───────────────── Sumber audio: file & URL ───────────────── */
-  const isAudioFile = f => /^audio\//.test(f.type) || /\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|webm|mp4)$/i.test(f.name);
-
-  async function loadLocal(file) {
-    if (file.size > 400 * 1024 * 1024) { toast(`${file.name}: file terlalu besar (>400 MB).`, 'error'); return false; }
-    $('#sourceBadge').textContent = 'Memuat…';
-    try {
-      await loadAudio(file, file.name.replace(/\.[^/.]+$/, ''));
-      state.srcFile = file; state.srcUrl = ''; state.srcDlId = '';
-      $('#sourceBadge').textContent = 'File Lokal';
-      return true;
-    } catch (e) {
-      $('#sourceBadge').textContent = 'Gagal';
-      toast(`${file.name}: ${niceError(e)}`, 'error');
-      return false;
-    }
-  }
-
-  async function handleFiles(fileList) {
-    const files = Array.from(fileList || []).filter(isAudioFile);
-    if (!files.length) { toast('Format file tidak didukung.', 'error'); return; }
-    if (state.converting) { toast('Tunggu konversi yang sedang berjalan.', 'info'); return; }
-    if (files.length === 1) { await loadLocal(files[0]); return; }
-    if (serverOn()) { await sendFilesToServer(files); return; }
-    let total = 0;
-    state.cancel = false;
-    for (let k = 0; k < files.length; k++) {
-      const ok = await loadLocal(files[k]);
-      if (!ok) continue;
-      total += await convertCurrent({ batch: true, batchLabel: `Lagu ${k + 1}/${files.length}` });
-      if (state.cancel) break;
-    }
-    toast(`${total} file masuk ke Riwayat dari ${files.length} lagu.`, total ? 'success' : 'info');
-  }
-
-  function setRemoteBusy(on, text) {
-    $('#btnFetchRemote').disabled = on;
-    $('#remoteSpinner').classList.toggle('hidden', !on);
-    $('#remoteBtnText').textContent = on ? text : 'Ambil Audio';
-  }
-
-  async function fetchRemote() {
-    const url = $('#remoteUrl').value.trim();
-    if (!url) { toast('Masukkan URL dulu.', 'error'); return; }
-    if (state.converting) { toast('Tunggu konversi yang sedang berjalan.', 'info'); return; }
-    setRemoteBusy(true, 'Menghubungi server…');
-    try {
-      const r = await fetchT(API + '/api/download', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url })
-      }, 90000);
-      const j = await r.json().catch(() => ({}));
-      if (r.status !== 202 || !j.jobId) throw new Error(j.error || 'HTTP ' + r.status);
-
-      const t0 = Date.now(); let st;
-      for (;;) {
-        await sleep(1500);
-        const sr = await fetchT(`${API}/api/download/${j.jobId}`, {}, 30000);
-        st = await sr.json().catch(() => ({}));
-        if (!sr.ok) throw new Error(st.error || 'HTTP ' + sr.status);
-        if (st.status === 'done') break;
-        if (st.status === 'error') throw new Error(st.error || 'Download gagal.');
-        if (Date.now() - t0 > 12 * 60 * 1000) throw new Error('Timeout menunggu server mengunduh.');
-        setRemoteBusy(true, `Mengunduh… ${Math.round((Date.now() - t0) / 1000)} dtk`);
-      }
-      setRemoteBusy(true, 'Mengambil file audio…');
-      const fr = await fetchT(`${API}/api/download/${j.jobId}/file`, {}, 15 * 60 * 1000);
-      if (!fr.ok) throw new Error('Gagal mengambil file (HTTP ' + fr.status + ').');
-      const blob = await fr.blob();
-      let title = '';
-      try { title = decodeURIComponent(fr.headers.get('X-Audio-Title') || ''); } catch (_) {}
-      title = title || st.title || 'Audio ' + new Date().toLocaleDateString('id-ID');
-      setRemoteBusy(true, 'Membaca audio…');
-      await loadAudio(blob, title);
-      state.srcFile = null; state.srcUrl = url; state.srcDlId = j.jobId;
-      $('#sourceBadge').textContent = /soundcloud|snd\.sc/i.test(url) ? 'SoundCloud' : 'YouTube';
-      toast('Audio berhasil diambil.', 'success');
-    } catch (e) {
-      log('remote error', e);
-      toast(niceError(e), 'error', 10000);
-    } finally { setRemoteBusy(false); }
-  }
-
-  /* ───────────────── Riwayat ───────────────── */
-  const sortedItems = () => [...state.history].sort((a, b) => (b.songCreated - a.songCreated) || (a.partIndex - b.partIndex));
-  const uploadOrder = () => [...state.history].sort((a, b) => (a.songCreated - b.songCreated) || (a.partIndex - b.partIndex));
-  const ownerLabel = t => t === 'group' ? 'Komunitas' : 'Pribadi';
-
-  async function setItem(it, patch) { Object.assign(it, patch); await DB.put(it); renderHistory(); }
-
-  const preview = { audio: new Audio(), id: null, url: null };
-  preview.audio.addEventListener('ended', () => { preview.id = null; renderHistory(); });
-  function togglePreview(it) {
-    if (preview.id === it.id && !preview.audio.paused) { preview.audio.pause(); preview.id = null; renderHistory(); return; }
-    if (state.isPlaying) pausePlay();
-    if (it.remote && !it.hasFile) { toast('File belum tersedia di server (masih diproses atau sudah dibersihkan).', 'info'); return; }
-    if (preview.url) URL.revokeObjectURL(preview.url);
-    preview.url = it.remote ? null : URL.createObjectURL(it.blob);
-    preview.audio.src = it.remote ? remoteFileUrl(it) : preview.url; preview.id = it.id;
-    preview.audio.play().catch(() => { preview.id = null; renderHistory(); });
-    renderHistory();
-  }
-  function stopPreviewIf(id) { if (preview.id === id) { preview.audio.pause(); preview.id = null; } }
-
-  function remoteFileUrl(it, dl) { return `${API}/api/jobs/${it.jobId}/parts/${it.partIndex}/file${dl ? '?dl=1' : ''}`; }
-  function downloadItem(it) {
-    if (it.remote) {
-      if (!it.hasFile) { toast('File belum tersedia di server.', 'info'); return; }
-      const a = el('a', { href: remoteFileUrl(it, true) }); document.body.appendChild(a); a.click(); a.remove(); return;
-    }
-    const a = el('a', { href: URL.createObjectURL(it.blob), download: safeFile(it.name) + '.' + (it.ext || 'mp3') });
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  }
-
-  async function deleteItem(it) {
-    stopPreviewIf(it.id);
-    state.history = state.history.filter(x => x.id !== it.id);
-    await DB.del(it.id);
-    if (it.remote && !state.history.some(x => x.remote && x.jobId === it.jobId)) {
-      fetchT(`${API}/api/jobs/${it.jobId}`, { method: 'DELETE' }, 15000).catch(() => {}); // bersihkan file & job di server
-    }
-    renderHistory();
-  }
-
-  function statusCell(it) {
-    const td = el('td');
-    const busy = it.status === 'uploading' || it.status === 'processing';
-    if (it.status === 'queued') td.append(el('span', { className: 'chip busy' }, el('span', { className: 'spinner' }), it.fetching ? 'Mengunduh di server…' : 'Antre di server…'));
-    else if (it.status === 'converting') td.append(el('span', { className: 'chip busy' }, el('span', { className: 'spinner' }), 'Dikonversi server…'));
-    else if (it.status === 'ready') td.append(el('span', { className: 'chip ready' }, 'Siap Upload'));
-    else if (busy) td.append(el('span', { className: 'chip busy' }, el('span', { className: 'spinner' }), it.status === 'uploading' ? 'Mengupload…' : 'Diproses Roblox…'));
-    else if (it.status === 'done') {
-      td.append(el('span', { className: 'chip done' }, 'Selesai'));
-      if (it.moderation) {
-        const m = it.moderation.toUpperCase();
-        const txt = m === 'APPROVED' ? 'Moderasi: Disetujui' : m === 'REJECTED' ? 'Moderasi: Ditolak' : 'Moderasi: ' + it.moderation;
-        td.append(el('div', { className: 'small ' + (m === 'REJECTED' ? '' : 'muted'), style: m === 'REJECTED' ? 'color:var(--danger)' : null }, txt));
-      }
-      if (it.trackLost) td.append(el('div', { className: 'small muted' }, 'Pantauan server hilang — cek manual di Creator Hub'));
-    } else td.append(el('span', { className: 'chip failed' }, 'Gagal'));
-    if (it.error) td.append(el('div', { className: 'err-text', title: it.error }, clip(it.error, 160)));
-    return td;
-  }
-
-  function idCell(it) {
-    const td = el('td', { className: 'nowrap' });
-    if (it.assetId) {
-      td.append(el('code', { className: 'asset-id', title: 'Klik untuk salin', onclick: () => copyText(it.assetId) }, it.assetId));
-      if (it.ownerType) td.append(el('div', { className: 'small muted' }, `${ownerLabel(it.ownerType)} • ${it.ownerId}`));
-    } else td.append(el('span', { className: 'muted' }, '—'));
-    return td;
-  }
-
-  function actionCell(it) {
-    const busy = it.remote ? it.status === 'uploading' : (it.status === 'uploading' || it.status === 'processing');
-    const remoteWait = it.remote && ['queued', 'converting', 'uploading', 'processing'].includes(it.status);
-    const td = el('td'); const box = el('div', { className: 'acts' });
-    const playing = preview.id === it.id && !preview.audio.paused;
-    box.append(el('button', { className: 'act-btn', title: 'Putar / jeda', onclick: () => togglePreview(it) }, playing ? '⏸' : '▶'));
-    box.append(el('button', { className: 'act-btn', title: 'Download file', onclick: () => downloadItem(it) }, '⬇'));
-    if (it.status === 'done') {
-      box.append(el('button', { className: 'act-btn', title: 'Salin Asset ID', onclick: () => copyText(it.assetId) }, 'Copy ID'));
-    } else if (remoteWait) {
-      box.append(el('button', { className: 'act-btn', disabled: true, title: 'Sedang dikerjakan server' }, '…'));
-    } else if (it.operationId && (it.status === 'failed' || it.status === 'processing')) {
-      box.append(el('button', { className: 'act-btn primary', disabled: busy, title: 'Cek status di Roblox', onclick: () => resumePoll(it) }, '↻ Cek'));
-      if (it.status === 'failed') box.append(el('button', { className: 'act-btn', title: 'Upload ulang (buat asset baru)', onclick: () => uploadItem(it, true) }, 'Upload ulang'));
-    } else {
-      box.append(el('button', { className: 'act-btn primary', disabled: busy, onclick: () => uploadItem(it) }, it.status === 'failed' ? '↻ Ulangi' : '⬆ Upload'));
-    }
-    box.append(el('button', { className: 'act-btn', disabled: busy, title: 'Hapus dari riwayat', onclick: () => deleteItem(it) }, '✕'));
-    td.append(box);
-    return td;
-  }
-
-  function rowFor(it) {
-    return el('tr', { 'data-id': it.id },
-      el('td', { className: 'nowrap muted' }, fmtDate(it.created)),
-      el('td', {}, el('strong', {}, it.name), it.partCount > 1 ? el('div', { className: 'small muted' }, `Part ${it.partIndex} dari ${it.partCount}`) : null),
-      el('td', { className: 'nowrap' }, fmt(it.duration), el('div', { className: 'small muted' }, `${it.size ? fmtSize(it.size) : '…'} • ${(it.ext || 'mp3').toUpperCase()}${it.bitrate ? ' ~' + it.bitrate + 'k' : ''}`)),
-      idCell(it), statusCell(it), actionCell(it));
-  }
-
-  function renderHistory() {
-    const body = $('#historyBody');
-    body.textContent = '';
-    const items = sortedItems();
-    if (!items.length) {
-      body.append(el('tr', { className: 'empty-row' }, el('td', { colspan: '6' }, 'Belum ada riwayat konversi.')));
-    } else for (const it of items) body.append(rowFor(it));
-    const done = items.filter(i => i.status === 'done').length;
-    const total = items.reduce((s, i) => s + i.size, 0);
-    $('#historySummary').textContent = items.length
-      ? `${items.length} file${items.every(i => i.ext === 'ogg') ? ' OGG' : ''} • ${done} sudah diupload • ${fmtSize(total)}${DB.ok ? '' : ' • (tidak tersimpan setelah refresh)'}`
-      : 'Belum ada riwayat.';
-    $('#btnUploadAll').disabled = state.uploadingAll || !items.some(i => i.status === 'ready' || (i.status === 'failed' && !i.operationId));
-    $('#btnUploadAll').textContent = state.uploadingAll ? 'Mengupload…' : 'Upload Semua';
-  }
-
-  /* ───────────────── Akun upload ───────────────── */
-  const activeType = () => state.cfg.target;
-  const profile = t => ({ type: t, apiKey: (state.cfg[t].apiKey || '').trim(), id: String(state.cfg[t].id || '').trim() });
-
-  function updateTargetUI() {
-    const t = activeType(), p = profile(t);
-    $$('#histTarget button').forEach(b => b.classList.toggle('active', b.dataset.t === t));
-    const ok = !!(p.apiKey && p.id);
-    const badge = $('#apiStatus');
-    badge.textContent = ok ? `${ownerLabel(t)} • ID ${p.id}` : 'API belum dikonfigurasi';
-    badge.className = 'badge-status' + (ok ? ' success' : '');
-  }
-
-  function openModal() {
-    $('#keyUser').value = state.cfg.user.apiKey; $('#idUser').value = state.cfg.user.id;
-    $('#keyGroup').value = state.cfg.group.apiKey; $('#idGroup').value = state.cfg.group.id;
-    $$('input[name=target]').forEach(r => { r.checked = r.value === activeType(); });
-    markActiveAcct();
-    $('#apiFeedback').textContent = '';
-    $('#apiModal').classList.add('open');
-  }
-  const closeModal = () => $('#apiModal').classList.remove('open');
-  function markActiveAcct() {
-    const sel = ($('input[name=target]:checked') || {}).value;
-    $('#acct-user').classList.toggle('active', sel === 'user');
-    $('#acct-group').classList.toggle('active', sel === 'group');
-  }
-
-  function saveModal() {
-    const fb = $('#apiFeedback');
-    const sel = ($('input[name=target]:checked') || {}).value || 'user';
-    const next = {
-      target: sel,
-      user: { apiKey: $('#keyUser').value.trim(), id: $('#idUser').value.trim() },
-      group: { apiKey: $('#keyGroup').value.trim(), id: $('#idGroup').value.trim() }
-    };
-    for (const t of ['user', 'group']) {
-      if (next[t].id && !/^\d{1,20}$/.test(next[t].id)) { fb.style.color = 'var(--danger)'; fb.textContent = `${t === 'group' ? 'Community/Group ID' : 'User ID'} harus berupa angka.`; return; }
-    }
-    const p = next[sel];
-    if (!p.apiKey || !p.id) { fb.style.color = 'var(--danger)'; fb.textContent = `Lengkapi API key dan ID untuk akun ${sel === 'group' ? 'Komunitas' : 'Pribadi'} (akun tujuan yang dipilih).`; return; }
-    state.cfg = next; saveSettings(); updateTargetUI();
-    fb.style.color = 'var(--success)'; fb.textContent = '✓ Tersimpan.';
-    setTimeout(closeModal, 600);
-  }
-
-  function ensureProfile() {
-    const p = profile(activeType());
-    if (!p.apiKey || !p.id) { toast(`Isi API key & ID akun ${ownerLabel(activeType())} dulu.`, 'info'); openModal(); return null; }
-    return p;
-  }
-
-  /* ───────────────── Upload ke Roblox ───────────────── */
-  async function pollOperation(it, p) {
-    for (let i = 0; i < 70; i++) {
-      await sleep(i < 3 ? 1500 : 2500);
-      let r, j;
-      try {
-        r = await fetchT(`${API}/api/operation/${encodeURIComponent(it.operationId)}`, { headers: { 'x-api-key': p.apiKey } }, 30000);
-        j = await r.json().catch(() => ({}));
-      } catch (_) { continue; } // error jaringan sesaat → coba lagi
-      if (!r.ok) {
-        if (r.status === 429) { await sleep(6000); continue; }
-        throw new Error(j.error || 'HTTP ' + r.status);
-      }
-      if (j.error) throw new Error(j.error);
-      if (j.done && j.assetId) { await setItem(it, { status: 'done', assetId: j.assetId, moderation: j.moderation || '', error: '' }); return true; }
-      if (j.done) throw new Error('Roblox selesai tanpa Asset ID. Cek di Creator Hub.');
-    }
-    throw new Error('Timeout menunggu Roblox. Klik ↻ Cek untuk memeriksa lagi.');
-  }
-
-  async function uploadItem(it, forceNew) {
-    if (it.remote) return remoteUpload(it);
-    if (it.status === 'uploading' || it.status === 'processing') return false;
-    const p = ensureProfile(); if (!p) return false;
-    if (it.blob.size > MAX_UPLOAD_BYTES) { await setItem(it, { status: 'failed', error: 'Ukuran file melebihi 20 MB (batas Roblox).' }); return false; }
-    await setItem(it, { status: 'uploading', error: '', operationId: forceNew ? '' : it.operationId, assetId: '', moderation: '', ownerType: p.type, ownerId: p.id });
-    try {
-      const fd = new FormData();
-      fd.append('file', it.blob, safeFile(it.name) + '.' + (it.ext || 'mp3'));
-      fd.append('name', it.name);
-      fd.append('description', it.desc || DEFAULT_DESC);
-      fd.append('ownerType', p.type);
-      fd.append('ownerId', p.id);
-      const r = await fetchT(API + '/api/upload', { method: 'POST', headers: { 'x-api-key': p.apiKey }, body: fd }, 180000);
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.success) throw new Error(j.error || 'HTTP ' + r.status);
-      if (j.assetId) { await setItem(it, { status: 'done', assetId: j.assetId, operationId: j.operationId || '' }); return true; }
-      if (!j.operationId) throw new Error('Roblox tidak mengembalikan operation ID.');
-      await setItem(it, { status: 'processing', operationId: j.operationId });
-      return await pollOperation(it, p);
-    } catch (e) {
-      log('upload error', e);
-      const msg = niceError(e);
-      await setItem(it, { status: 'failed', error: msg });
-      toast(`${it.name}: ${msg}`, 'error', 9000);
-      return false;
-    }
-  }
-
-  async function resumePoll(it) {
-    if (it.remote) { await remoteUpload(it); return; }
-    if (it.status === 'uploading') return;
-    const t = it.ownerType || 'user';
-    const p = { type: t, apiKey: (state.cfg[t].apiKey || '').trim(), id: it.ownerId };
-    if (!p.apiKey) { toast(`API key akun ${ownerLabel(t)} belum diisi.`, 'info'); openModal(); return; }
-    await setItem(it, { status: 'processing', error: '' });
-    try { await pollOperation(it, p); }
-    catch (e) { await setItem(it, { status: 'failed', error: niceError(e) }); }
-  }
-
-  async function uploadAll() {
-    if (state.uploadingAll) return;
-    const p = ensureProfile(); if (!p) return;
-    const todo = uploadOrder().filter(i => i.status === 'ready' || (i.status === 'failed' && !i.operationId));
-    if (!todo.length) { toast('Tidak ada file yang siap diupload.', 'info'); return; }
-    state.uploadingAll = true; renderHistory();
-    let ok = 0;
-    const remoteTodo = todo.filter(i => i.remote);
-    if (remoteTodo.length && await remoteUpload(remoteTodo)) ok += remoteTodo.length; // server yang mengerjakan, HP boleh ditinggal
-    for (const it of todo.filter(i => !i.remote)) { if (await uploadItem(it)) ok++; }
-    state.uploadingAll = false; renderHistory();
-    toast(`${ok} dari ${todo.length} file berhasil diupload.`, ok === todo.length ? 'success' : 'info');
-  }
-
-  /* ───────────────── Cek status moderasi (setelah upload) ───────────────── */
-  const normMod = s => String(s || '').replace(/^MODERATION_STATE_/i, '').toLowerCase();
-  const modFinal = s => ['approved', 'rejected'].includes(normMod(s));
-
-  async function checkModeration(it, quiet) {
-    const t = it.ownerType || 'user';
-    const apiKey = (state.cfg[t].apiKey || '').trim();
-    if (!apiKey) { if (!quiet) toast(`API key akun ${ownerLabel(t)} belum diisi.`, 'info'); return; }
-    try {
-      const r = await fetchT(`${API}/api/asset/${encodeURIComponent(it.assetId)}`, { headers: { 'x-api-key': apiKey } }, 30000);
-      const j = await r.json().catch(() => ({}));
-      if (r.status === 429) return;
-      if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
-      if (j.moderation && j.moderation !== it.moderation) {
-        await setItem(it, { moderation: j.moderation });
-        if (modFinal(j.moderation)) {
-          const ok = normMod(j.moderation) === 'approved';
-          toast(`${it.name}: moderasi ${ok ? 'DISETUJUI' : 'DITOLAK'}.`, ok ? 'success' : 'error', 7000);
-        }
-      } else if (!j.moderation && !quiet) toast(j.note || 'Status moderasi belum tersedia.', 'info');
-    } catch (e) { if (!quiet) toast(`${it.name}: ${niceError(e)}`, 'error'); }
-  }
-
-  let modBusy = false;
-  async function checkAllModeration(quiet) {
-    if (modBusy) return;
-    modBusy = true;
-    try {
-      let remoteTouched = false;
-      if (!quiet && state.history.some(isRemoteActive)) { await syncJobs(true); remoteTouched = true; }
-      const todo = state.history.filter(i => !i.remote && i.status === 'done' && i.assetId && !modFinal(i.moderation));
-      if (!todo.length) { if (!quiet) toast(remoteTouched ? 'Status dari server diperbarui.' : 'Tidak ada audio yang masih menunggu moderasi.', 'info'); return; }
-      let changed = 0;
-      for (const it of todo.slice(0, 40)) {
-        const before = it.moderation;
-        await checkModeration(it, quiet);
-        if (it.moderation !== before) changed++;
-        await sleep(1200); // batas Roblox: 60 request/menit
-      }
-      if (!quiet) toast(`${todo.length} audio dicek • ${changed} berubah status.`, changed ? 'success' : 'info');
-    } finally { modBusy = false; }
-  }
-  $('#btnCheckMod').addEventListener('click', () => checkAllModeration(false));
-  setInterval(() => { if (!document.hidden) checkAllModeration(true); }, 60000);
-  setTimeout(() => checkAllModeration(true), 6000);
-
-  /* ───────────────── Mode server: jalan di latar belakang ───────────────── */
-  const serverOn = () => $('#serverMode').checked;
-  const FAST = ['queued', 'converting', 'uploading', 'processing'];
-  const isRemoteActive = it => !!it.remote && !it.trackLost && (FAST.includes(it.status) || !!it.fetching || (it.status === 'done' && !modFinal(it.moderation)));
-
-  function postForm(url, fd, headers, onProg) {
-    return new Promise((resolve, reject) => {
-      const x = new XMLHttpRequest();
-      x.open('POST', url);
-      for (const [k, v] of Object.entries(headers || {})) x.setRequestHeader(k, v);
-      x.upload.onprogress = e => { if (e.lengthComputable && onProg) onProg(e.loaded / e.total); };
-      x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (_) {} resolve({ status: x.status, json: j }); };
-      x.onerror = () => reject(new Error('Failed to fetch'));
-      x.ontimeout = () => { const e = new Error('timeout'); e.name = 'AbortError'; reject(e); };
-      x.timeout = 20 * 60 * 1000;
-      x.send(fd);
-    });
-  }
-
-  function settingsFromUI(over) {
-    return Object.assign({
-      title: clip(($('#audioName').value || '').trim(), 120) || 'Untitled',
-      desc: ($('#audioDesc').value || '').trim() || DEFAULT_DESC,
-      speed: speedVal(), amplify: Number($('#amplify').value) || 0,
-      normalize: $('#normalize').checked, fadeIn: $('#fadeIn').checked, fadeOut: $('#fadeOut').checked, mono: $('#mono').checked,
-      trimStart: state.trimStart || 0, partLen: Number($('#partLen').value) || 420, bitrate: Number($('#bitrate').value) || 192
-    }, over || {});
-  }
-
-  // samakan riwayat lokal dengan status job di server; return true kalau ada yang berubah
-  function applyJob(jobId, job, meta) {
-    let changed = false;
-    const mine = state.history.filter(i => i.remote && i.jobId === jobId);
-    const tpl = mine[0] || {};
-    const songCreated = tpl.songCreated || job.createdAt;
-    const bitrate = tpl.bitrate || (meta && meta.bitrate) || 0, desc = tpl.desc || (meta && meta.desc) || '';
-    const save = it => { DB.put(it); changed = true; };
-
-    if (job.planned && job.parts.length) {
-      const n = job.parts.length, keep = new Set();
-      for (const p of job.parts) {
-        keep.add(p.index);
-        let it = mine.find(i => i.partIndex === p.index);
-        if (!it) {
-          it = { id: uid(), remote: true, jobId, songId: jobId, songCreated, created: job.createdAt, partIndex: p.index, partCount: n,
-            bitrate, desc, ext: 'ogg', blob: null, size: 0, duration: 0, name: '', status: 'queued',
-            assetId: '', operationId: '', moderation: '', error: '', ownerType: '', ownerId: '' };
-          state.history.push(it); mine.push(it); changed = true;
-        }
-        const patch = { partCount: n, name: p.name, duration: p.duration, size: p.size, status: p.status, assetId: p.assetId,
-          moderation: p.moderation, error: p.error, ownerType: p.ownerType, ownerId: p.ownerId, hasFile: p.hasFile, fetching: false, trackLost: false };
-        const wasFinal = modFinal(it.moderation);
-        if (Object.keys(patch).some(k => it[k] !== patch[k])) {
-          Object.assign(it, patch); save(it);
-          if (!wasFinal && modFinal(it.moderation)) {
-            const ok = normMod(it.moderation) === 'approved';
-            toast(`${it.name}: moderasi ${ok ? 'DISETUJUI' : 'DITOLAK'}.`, ok ? 'success' : 'error', 7000);
-          }
-        }
-      }
-      for (const it of mine) if (!keep.has(it.partIndex)) { // placeholder yang tidak ada di rencana server
-        state.history = state.history.filter(x => x.id !== it.id); DB.del(it.id); changed = true;
-      }
-    } else if (job.dead || job.cancelled || (job.error && !job.planned)) {
-      for (const it of mine) if (it.status !== 'failed') { Object.assign(it, { status: 'failed', error: job.error || 'Job dibatalkan di server.', fetching: false }); save(it); }
-    } else {
-      for (const it of mine) if (!!it.fetching !== !!job.fetching) { it.fetching = !!job.fetching; save(it); }
-    }
-    return changed;
-  }
-
-  let syncBusy = false, syncTimer = null;
-  async function syncJobs(refresh) {
-    if (syncBusy) return;
-    syncBusy = true;
-    try {
-      const ids = [...new Set(state.history.filter(isRemoteActive).map(i => i.jobId))];
-      let changed = false;
-      for (const id of ids) {
-        let r;
-        try { r = await fetchT(`${API}/api/jobs/${id}${refresh ? '?refresh=1' : ''}`, {}, 30000); } catch (_) { continue; }
-        if (r.status === 404) { // job hilang di server (mis. server restart)
-          for (const it of state.history) if (it.remote && it.jobId === id && isRemoteActive(it)) {
-            if (it.status === 'done') Object.assign(it, { trackLost: true });
-            else Object.assign(it, { status: 'failed', error: 'Job hilang di server (server restart?). Kirim ulang.', fetching: false });
-            DB.put(it); changed = true;
-          }
-          continue;
-        }
-        if (!r.ok) continue;
-        const job = await r.json().catch(() => null);
-        if (job && applyJob(id, job)) changed = true;
-      }
-      if (changed) renderHistory();
-    } finally { syncBusy = false; }
-  }
-  function scheduleSync() {
-    clearTimeout(syncTimer);
-    const active = state.history.filter(isRemoteActive);
-    const fast = active.some(i => FAST.includes(i.status) || i.fetching);
-    syncTimer = setTimeout(async () => { if (!document.hidden) await syncJobs(false); scheduleSync(); }, fast ? 3500 : (active.length ? 20000 : 60000));
-  }
-
-  async function createServerJob({ file, url, dlId, settings, auto, label }) {
-    let p = null;
-    if (auto) { p = ensureProfile(); if (!p) return 0; }
-    const fd = new FormData();
-    if (file) fd.append('file', file, file.name);
-    else { fd.append('url', url); if (dlId) fd.append('sourceDownloadId', dlId); }
-    fd.append('settings', JSON.stringify(settings));
-    fd.append('autoUpload', String(!!auto));
-    if (p) { fd.append('ownerType', p.type); fd.append('ownerId', p.id); }
-    const res = await postForm(API + '/api/jobs', fd, p ? { 'x-api-key': p.apiKey } : {}, f => setConv(f, `${label || ''}Mengirim ke server… ${Math.round(f * 100)}%`));
-    if (res.status !== 201) {
-      if (res.status === 413) throw new Error('File terlalu besar untuk server (maks 200 MB).');
-      throw new Error(res.json.error || 'HTTP ' + res.status);
-    }
-    const job = res.json.job, meta = { bitrate: settings.bitrate, desc: settings.desc };
-    if (job.planned && job.parts.length) applyJob(job.id, job, meta);
-    else { // URL: server masih mengunduh, rencana part dibuat setelah itu
-      state.history.push({ id: uid(), remote: true, jobId: job.id, songId: job.id, songCreated: job.createdAt, created: job.createdAt,
-        partIndex: 1, partCount: 1, name: clip(settings.title, 50), desc: settings.desc, duration: 0, size: 0, bitrate: settings.bitrate, ext: 'ogg',
-        blob: null, status: 'queued', fetching: true, assetId: '', operationId: '', moderation: '', error: '', ownerType: '', ownerId: '' });
-      DB.put(state.history[state.history.length - 1]);
-    }
-    renderHistory(); scheduleSync(); setTimeout(() => syncJobs(false), 1200);
-    return Math.max(1, job.parts.length);
-  }
-
-  async function sendToServer() {
-    if (!state.buf || state.sending) return;
-    if (!state.srcFile && !state.srcUrl) { toast('Sumber audio tidak ditemukan. Muat ulang file / URL dulu.', 'error'); return; }
-    const auto = $('#autoUpload').checked;
-    setSending(true, 'Menyiapkan…');
-    try {
-      const n = await createServerJob({ file: state.srcFile, url: state.srcUrl, dlId: state.srcDlId, settings: settingsFromUI(), auto });
-      if (n) toast(auto
-        ? 'Terkirim ke server! Konversi, upload, dan pantau moderasi jalan di latar belakang. Boleh tutup halaman — hasilnya ada di Riwayat.'
-        : 'Terkirim ke server! Konversi jalan di latar belakang. Setelah siap, klik Upload di Riwayat.', 'success', 9000);
-    } catch (e) { log('send error', e); toast('Gagal mengirim ke server: ' + niceError(e), 'error', 10000); }
-    finally { setSending(false); saveSettings(); }
-  }
-
-  async function sendFilesToServer(files) {
-    const auto = $('#autoUpload').checked;
-    const p = profile(activeType());
-    if (auto && (!p.apiKey || !p.id)) { ensureProfile(); return; }
-    setSending(true, '');
-    let sent = 0;
-    for (let k = 0; k < files.length; k++) {
-      const f = files[k], label = `Lagu ${k + 1}/${files.length} • `;
-      try {
-        setConv(0, label + f.name);
-        const n = await createServerJob({ file: f, settings: settingsFromUI({ title: clip(f.name.replace(/\.[^/.]+$/, ''), 120), trimStart: 0 }), auto, label });
-        if (n) sent++;
-      } catch (e) { toast(`${f.name}: ${niceError(e)}`, 'error', 9000); }
-    }
-    setSending(false); saveSettings();
-    if (sent) toast(`${sent} dari ${files.length} lagu dikirim ke server. Boleh tutup halaman — proses jalan di latar belakang.`, 'success', 9000);
-  }
-
-  // minta server mengupload part (atau cek ulang operasi yang menggantung)
-  async function remoteUpload(its) {
-    its = Array.isArray(its) ? its : [its];
-    const p = ensureProfile(); if (!p) return false;
-    const byJob = new Map();
-    for (const it of its) { if (!byJob.has(it.jobId)) byJob.set(it.jobId, []); byJob.get(it.jobId).push(it.partIndex); }
-    let ok = true;
-    for (const [jobId, parts] of byJob) {
-      try {
-        const r = await fetchT(`${API}/api/jobs/${jobId}/upload`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': p.apiKey },
-          body: JSON.stringify({ parts, ownerType: p.type, ownerId: p.id })
-        }, 30000);
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(r.status === 404 ? 'Job tidak ada di server lagi (server restart?). Kirim ulang dari awal.' : (j.error || 'HTTP ' + r.status));
-        if (applyJob(jobId, j)) renderHistory();
-      } catch (e) { ok = false; toast(niceError(e), 'error', 9000); }
-    }
-    scheduleSync(); setTimeout(() => syncJobs(false), 1000);
-    return ok;
-  }
-
-  function updateModeUI() {
-    const on = serverOn();
-    $('#autoUploadWrap').style.display = on ? '' : 'none';
-    $('#serverHint').style.display = on ? '' : 'none';
-    if (!state.converting && !state.sending) $('#btnProcess').textContent = procLabel();
-  }
-
-  /* ───────────────── Event wiring ───────────────── */
-  function wire() {
-    // tab
-    $$('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
-      $$('.tab-btn').forEach(b => b.classList.remove('active'));
-      $$('.tab-content').forEach(c => c.classList.remove('active'));
-      btn.classList.add('active');
-      $('#tab-' + btn.dataset.tab).classList.add('active');
-    }));
-
-    // theme
-    $('#btnThemeToggle').addEventListener('click', () => { applyTheme(state.theme === 'dark' ? 'light' : 'dark'); saveSettings(); });
-
-    // file
-    const dz = $('#dropzone'), fi = $('#fileInput');
-    $('#btnPickFile').addEventListener('click', e => { e.stopPropagation(); fi.click(); });
-    dz.addEventListener('click', () => fi.click());
-    fi.addEventListener('change', () => { const f = Array.from(fi.files); fi.value = ''; handleFiles(f); });
-    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
-    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
-    dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); handleFiles(Array.from(e.dataTransfer.files)); });
-
-    // url
-    $('#btnFetchRemote').addEventListener('click', fetchRemote);
-    $('#remoteUrl').addEventListener('keydown', e => { if (e.key === 'Enter') fetchRemote(); });
-
-    // player
-    $('#btnPlay').addEventListener('click', () => state.isPlaying ? pausePlay() : startPlay());
-    $('#btnStop').addEventListener('click', stopPlay);
-    const seekFrom = (e, node) => { if (!state.buf) return; const r = node.getBoundingClientRect(); seekTo(((e.clientX - r.left) / r.width) * state.duration); };
-    $('#progressBar').addEventListener('click', e => seekFrom(e, e.currentTarget));
-    $('#waveform').addEventListener('click', e => seekFrom(e, e.currentTarget));
-
-    // sliders & toggles
-    const refresh = () => { updateLabels(); updatePlan(); applyLive(); };
-    ['#speed', '#amplify', '#partLen'].forEach(s => $(s).addEventListener('input', refresh));
-    $('#normalize').addEventListener('change', refresh);
-    $('#mono').addEventListener('change', updatePlan);
-    $('#bitrate').addEventListener('change', () => { updatePlan(); saveSettings(); });
-    $('#audioDesc').addEventListener('change', saveSettings);
-    $('#trimStart').addEventListener('input', e => {
-      state.trimStart = Number(e.target.value) || 0;
-      if (!state.isPlaying) state.pausePos = 0;
-      updateLabels(); updatePlan();
-    });
-
-    // konversi / batal
-    $('#btnProcess').addEventListener('click', () => {
-      if (state.sending) return;
-      if (state.converting) { state.cancel = true; $('#convText').textContent = 'Membatalkan…'; if (state.abortConv) state.abortConv(); }
-      else if (serverOn()) sendToServer();
-      else convertCurrent();
-    });
-    $('#serverMode').addEventListener('change', () => { updateModeUI(); saveSettings(); });
-    $('#autoUpload').addEventListener('change', saveSettings);
-
-    // riwayat
-    $('#btnUploadAll').addEventListener('click', uploadAll);
-    $('#btnCopyAll').addEventListener('click', () => {
-      const ids = sortedItems().filter(i => i.assetId).map(i => i.assetId);
-      if (ids.length) copyText(ids.join('\n')); else toast('Belum ada Asset ID untuk disalin.', 'error');
-    });
-    $('#btnDeleteAll').addEventListener('click', async () => {
-      if (!state.history.length) return;
-      if (state.history.some(i => !i.remote && (i.status === 'uploading' || i.status === 'processing'))) { toast('Masih ada upload berjalan.', 'info'); return; }
-      if (!confirm('Hapus SEMUA riwayat dan file hasil konversi (termasuk job di server)?')) return;
-      stopPreviewIf(preview.id);
-      for (const id of new Set(state.history.filter(i => i.remote).map(i => i.jobId))) fetchT(`${API}/api/jobs/${id}`, { method: 'DELETE' }, 15000).catch(() => {});
-      state.history = []; await DB.clear(); renderHistory();
-      toast('Riwayat dibersihkan.', 'success');
-    });
-
-    // target akun
-    $$('#histTarget button').forEach(b => b.addEventListener('click', () => {
-      state.cfg.target = b.dataset.t; saveSettings(); updateTargetUI();
-      const p = profile(state.cfg.target);
-      if (!p.apiKey || !p.id) openModal();
-    }));
-
-    // modal (kedua tombol API sekarang sama-sama berfungsi)
-    $('#btnSettings').addEventListener('click', openModal);
-    $('#btnConfigApi').addEventListener('click', openModal);
-    $('#btnCloseModal').addEventListener('click', closeModal);
-    $('#apiModal').addEventListener('click', e => { if (e.target === $('#apiModal')) closeModal(); });
-    $('#btnSaveApi').addEventListener('click', saveModal);
-    $$('input[name=target]').forEach(r => r.addEventListener('change', markActiveAcct));
-    $$('.toggle-key').forEach(b => b.addEventListener('click', () => {
-      const inp = $('#' + b.dataset.for); const show = inp.type === 'password';
-      inp.type = show ? 'text' : 'password'; b.textContent = show ? 'Sembunyi' : 'Lihat';
-    }));
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
-
-    let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (state.buf) drawWaveform(); }, 150); });
-    window.addEventListener('beforeunload', e => {
-      if (state.converting || state.sending || state.history.some(i => !i.remote && i.status === 'uploading')) { e.preventDefault(); e.returnValue = ''; }
-    });
-  }
-
-  /* ───────────────── Init ───────────────── */
-  async function init() {
-    loadSettings();
-    applyTheme(state.theme);
-    if (state.form.bitrate) $('#bitrate').value = state.form.bitrate;
-    if (state.form.desc) $('#audioDesc').value = state.form.desc;
-    if (state.form.serverMode === false) $('#serverMode').checked = false;
-    if (state.form.autoUpload === false) $('#autoUpload').checked = false;
-    wire();
-    updateModeUI();
-    updateLabels(); updateTargetUI(); updatePlayUI();
-
-    await DB.open();
-    if (!DB.ok) toast('Penyimpanan browser tidak tersedia — riwayat hilang kalau halaman di-refresh.', 'info', 7000);
-    state.history = (await DB.all()).filter(i => i && (i.blob || i.remote));
-    const resume = [];
-    for (const it of state.history) {
-      if (it.remote) continue; // status item server diatur server
-      if (it.status === 'uploading') { it.status = 'failed'; it.error = 'Terputus saat upload (halaman ditutup). Upload ulang.'; DB.put(it); }
-      else if (it.status === 'processing') { if (it.operationId) resume.push(it); else { it.status = 'failed'; it.error = 'Terputus saat upload. Upload ulang.'; DB.put(it); } }
-    }
-    renderHistory();
-    syncJobs(false).then(scheduleSync);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) syncJobs(false); });
-
-    checkBackend(true);
-    setInterval(() => { if (!document.hidden) checkBackend(false); }, 30000);
-    ensureEncoder().catch(() => {});
-
-    for (const it of resume) { await resumePoll(it); }
-  }
-
-  init();
-})();
-</script>
+    window.addEventListener('DOMContentLoaded', () => StudioApp.init());
+  </script>
 </body>
 </html>
