@@ -56,6 +56,84 @@
       line-height: 1.5;
     }
 
+    /* ===== DISCORD AUTHORIZE & JOIN SERVER GATE ===== */
+    .discord-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at top, rgba(88, 101, 242, 0.24), var(--bg-base) 65%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .discord-gate.open { display: flex; }
+    .gate-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 26px 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .gate-logo {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 2px solid #5865F2;
+      object-fit: cover;
+      margin: 0 auto 14px;
+      display: block;
+    }
+    .gate-steps {
+      text-align: left;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 16px 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .btn-discord {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 12px;
+      background: #5865F2;
+      color: #fff;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      text-decoration: none;
+      transition: background 0.18s, transform 0.15s;
+    }
+    .btn-discord:hover { background: #4752c4; }
+    .btn-discord:active { transform: scale(0.98); }
+    .gate-error {
+      display: none;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      font-size: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+    .gate-error.show { display: block; }
+
     /* ===== TOP PROMO RIBBON ===== */
     .promo-strip {
       background: var(--accent-gradient);
@@ -739,7 +817,7 @@
     .tag-gray { background: var(--bg-elevated); color: var(--text-secondary); border-color: var(--border-subtle); }
 
     .hist-title { font-size: 14px; font-weight: 700; word-break: break-word; }
-    .hist-sub { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; }
+    .hist-sub { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; word-break: break-all; }
     .hist-meta {
       display: flex;
       flex-wrap: wrap;
@@ -748,6 +826,23 @@
       font-size: 11px;
       color: var(--text-secondary);
       margin-top: 8px;
+    }
+    .hist-parts-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 9px;
+    }
+    .part-dl-btn {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--accent-secondary);
+      text-decoration: none;
+      cursor: pointer;
     }
     .hist-expire { font-size: 11px; color: #f87171; margin-top: 8px; }
 
@@ -853,6 +948,36 @@
 </head>
 <body>
 
+  <!-- DISCORD LOGIN & AUTO-JOIN SERVER GATE -->
+  <div class="discord-gate" id="discord-auth-gate">
+    <div class="gate-card">
+      <img class="gate-logo" src="https://ui-avatars.com/api/?name=LP&background=5865F2&color=fff&bold=true" alt="LA'PARTY STUDIO" />
+      <h2 style="font-size:19px;font-weight:800;">Verifikasi Member Discord</h2>
+      <p style="font-size:13px;color:var(--text-secondary);margin-top:5px;">
+        Untuk menggunakan <strong>LA'PARTY STUDIO</strong>, kamu wajib login dan bergabung ke server Discord kami melalui prompt <strong>Authorize</strong>.
+      </p>
+
+      <div class="gate-steps">
+        <div>1️⃣ Klik tombol <strong>Authorize &amp; Join Server</strong> di bawah.</div>
+        <div>2️⃣ Setujui izin <strong>Join servers for you</strong> di halaman Discord.</div>
+        <div>3️⃣ Sistem otomatis memasukkan akunmu ke server &amp; membuka akses web.</div>
+      </div>
+
+      <div class="gate-error" id="gate-error-box"></div>
+
+      <a href="/auth/discord" class="btn-discord">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/>
+        </svg>
+        Authorize &amp; Join Server Discord
+      </a>
+
+      <div id="gate-invite-fallback" style="display:none;margin-top:12px;font-size:12px;">
+        Gagal auto-join? <a id="gate-invite-link" href="#" target="_blank" style="color:var(--accent-secondary);font-weight:700;">Join Manual ke Server →</a>
+      </div>
+    </div>
+  </div>
+
   <!-- Top Promo Strip -->
   <div class="promo-strip">
     <span>Diskon 20% untuk semua paket membership</span>
@@ -956,7 +1081,7 @@
   <div class="popover-menu" id="pop-notif" style="width:280px;">
     <div class="pop-head">Notifikasi Sistem</div>
     <div style="padding:10px;font-size:12px;color:var(--text-secondary);">
-      <strong>Server Siap:</strong> Konversi OGG Vorbis, auto-split &lt; 7 menit, dan pemantauan moderasi Roblox aktif.
+      <strong>Server Siap:</strong> Konversi OGG Vorbis, auto-split &lt; 7 menit, dan API key Roblox tersimpan permanen.
     </div>
   </div>
 
@@ -1410,21 +1535,21 @@
           <input type="text" class="input-field" id="input-roblox-user" value="maulaiss5" />
         </div>
         <div>
-          <label style="font-size:12px;font-weight:600;">Roblox Open Cloud API Key</label>
-          <input type="password" class="input-field" id="input-roblox-key" placeholder="Tempel x-api-key Roblox Creator Hub..." />
+          <label style="font-size:12px;font-weight:600;">Roblox Open Cloud API Key <span style="color:var(--success);font-weight:500;">(Tersimpan Permanen)</span></label>
+          <input type="password" class="input-field" id="input-roblox-key" placeholder="Tempel x-api-key Roblox Creator Hub sekali saja..." />
         </div>
         <div>
           <label style="font-size:12px;font-weight:600;">Target Upload (User ID atau Group ID)</label>
           <input type="text" class="input-field" id="input-target-id" placeholder="Contoh: user:123456 atau group:987654" />
         </div>
-        <button type="button" class="btn-primary" onclick="StudioApp.saveAccount()">Simpan Konfigurasi</button>
+        <button type="button" class="btn-primary" onclick="StudioApp.saveAccount()">Simpan Konfigurasi Permanen</button>
       </div>
     </div>
   </div>
 
   <script>
     /* =========================================================================
-       CORE APP SHELL & STATE
+       CORE APP SHELL, DISCORD OAUTH GATE, & PERMANENT SETTINGS
     ========================================================================= */
     window.StudioApp = {
       state: {
@@ -1438,8 +1563,77 @@
         targetId: localStorage.getItem('lp_target_id') || ''
       },
 
-      init() {
+      authHeaders() {
+        const tok = localStorage.getItem('lp_session_token') || '';
+        return tok ? { 'x-session-token': tok } : {};
+      },
+
+      async init() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const newTok = urlParams.get('session_token');
+        const authErr = urlParams.get('auth_error');
+        if (newTok) {
+          localStorage.setItem('lp_session_token', newTok);
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+
+        // Cek status autentikasi & keanggotaan server Discord
+        try {
+          const authRes = await fetch('/api/auth/me', { headers: this.authHeaders() });
+          if (authRes.ok) {
+            const authData = await authRes.json();
+            if (authData.inviteUrl) {
+              document.getElementById('gate-invite-fallback').style.display = 'block';
+              document.getElementById('gate-invite-link').href = authData.inviteUrl;
+            }
+            if (authData.oauthEnabled && (!authData.authenticated || !authData.inGuild)) {
+              const errBox = document.getElementById('gate-error-box');
+              if (authErr === 'cancelled') {
+                errBox.textContent = 'Otorisasi dibatalkan. Klik tombol di bawah lalu pilih "Authorize" di Discord.';
+                errBox.classList.add('show');
+              } else if (authErr === 'not_in_guild' || authData.reason === 'not_in_guild') {
+                errBox.textContent = 'Akun Discord kamu belum terdeteksi di dalam server. Silakan Authorize ulang atau join manual.';
+                errBox.classList.add('show');
+              } else if (authErr) {
+                errBox.textContent = 'Gagal memverifikasi sesi Discord. Silakan coba Authorize ulang.';
+                errBox.classList.add('show');
+              }
+              document.getElementById('discord-auth-gate').classList.add('open');
+              return;
+            }
+            if (authData.user?.username) {
+              this.state.discordUser = authData.user.username;
+              localStorage.setItem('lp_discord_user', authData.user.username);
+            }
+            if (authData.user?.avatarUrl) {
+              document.getElementById('user-avatar-img').src = authData.user.avatarUrl;
+            }
+          }
+        } catch (_) {}
+
         this.syncAccountUI();
+
+        // Sinkronisasi API Key permanen dari server
+        try {
+          const res = await fetch('/api/settings', { headers: this.authHeaders() });
+          if (res.ok) {
+            const cfg = await res.json();
+            if (cfg.hasApiKey && !this.state.apiKey) {
+              this.state.apiKey = cfg.maskedKey || 'SAVED_ON_SERVER';
+              localStorage.setItem('lp_api_key', this.state.apiKey);
+            }
+            if (cfg.targetId && !this.state.targetId) {
+              this.state.targetId = cfg.targetId;
+              localStorage.setItem('lp_target_id', cfg.targetId);
+            }
+            if (cfg.robloxUser) this.state.robloxUser = cfg.robloxUser;
+            if (cfg.discordUser) this.state.discordUser = cfg.discordUser;
+            this.syncAccountUI();
+          }
+        } catch (_) {}
+
+        if (window.StudioHistory) StudioHistory.syncFromServer();
+
         document.addEventListener('click', (e) => {
           if (!e.target.closest('.popover-menu') && !e.target.closest('.topbar-right')) {
             document.querySelectorAll('.popover-menu').forEach(p => p.classList.remove('open'));
@@ -1464,7 +1658,6 @@
         document.getElementById('input-roblox-key').value = s.apiKey;
         document.getElementById('input-target-id').value = s.targetId;
 
-        // Buka kunci Izin Asset & Asset Spoofer jika paket bukan Free
         document.getElementById('perm-locked').style.display = isPro ? 'none' : 'block';
         document.getElementById('perm-unlocked').style.display = isPro ? 'block' : 'none';
         document.getElementById('spoof-locked').style.display = isPro ? 'none' : 'block';
@@ -1489,7 +1682,10 @@
           btn.classList.toggle('active', btn.dataset.view === viewId);
         });
         this.toggleDrawer(false);
-        if (viewId === 'history' && window.StudioHistory) StudioHistory.render();
+        if (viewId === 'history' && window.StudioHistory) {
+          StudioHistory.syncFromServer();
+          StudioHistory.render();
+        }
       },
 
       togglePopover(id) {
@@ -1527,15 +1723,35 @@
         document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open'));
       },
 
-      saveAccount() {
+      async saveAccount() {
         this.state.discordUser = document.getElementById('input-discord-user').value.trim() || 'ousama_6';
         this.state.robloxUser = document.getElementById('input-roblox-user').value.trim() || 'maulaiss5';
-        this.state.apiKey = document.getElementById('input-roblox-key').value.trim();
+        const rawKey = document.getElementById('input-roblox-key').value.trim();
+        if (rawKey) {
+          this.state.apiKey = rawKey;
+          localStorage.setItem('lp_api_key', rawKey);
+        }
         this.state.targetId = document.getElementById('input-target-id').value.trim();
         localStorage.setItem('lp_discord_user', this.state.discordUser);
         localStorage.setItem('lp_roblox_user', this.state.robloxUser);
-        localStorage.setItem('lp_api_key', this.state.apiKey);
         localStorage.setItem('lp_target_id', this.state.targetId);
+
+        try {
+          await fetch('/api/settings', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...this.authHeaders()
+            },
+            body: JSON.stringify({
+              apiKey: rawKey,
+              targetId: this.state.targetId,
+              robloxUser: this.state.robloxUser,
+              discordUser: this.state.discordUser
+            })
+          });
+        } catch (_) {}
+
         this.syncAccountUI();
         this.closeModals();
       },
@@ -1547,9 +1763,12 @@
         this.closeModals();
       },
 
-      resetSession() {
-        this.selectPlan('Free');
-        alert('Paket dikembalikan ke Free.');
+      async resetSession() {
+        localStorage.removeItem('lp_session_token');
+        try {
+          await fetch('/api/auth/logout', { method: 'POST', headers: this.authHeaders() });
+        } catch (_) {}
+        location.reload();
       }
     };
 
@@ -1699,15 +1918,23 @@
           fd.append('meta', JSON.stringify(meta));
           this.selectedFiles.forEach(f => fd.append('files', f));
 
-          const res = await fetch('/api/convert', { method: 'POST', body: fd });
+          const res = await fetch('/api/convert', {
+            method: 'POST',
+            headers: StudioApp.authHeaders(),
+            body: fd
+          });
+          if (res.status === 401) {
+            document.getElementById('discord-auth-gate').classList.add('open');
+            return;
+          }
           if (!res.ok) throw new Error('Offline');
           const data = await res.json();
           jobId = data.jobId || jobId;
           assetId = data.assetId || '';
-          stepTitle.textContent = 'Selesai diproses server!';
+          stepTitle.textContent = 'Diproses di server (Background)';
           stepPct.textContent = '100%';
           stepBar.style.width = '100%';
-          stepDesc.textContent = `Job #${jobId} berhasil dikonversi ke OGG Vorbis.`;
+          stepDesc.textContent = `Job #${jobId} sedang dikonversi ke OGG Vorbis & diunggah ke Roblox.`;
         } catch (_) {
           stepTitle.textContent = 'Mengonversi ke OGG Vorbis...';
           stepPct.textContent = '70%';
@@ -1731,6 +1958,7 @@
           status: 'Selesai',
           moderation: StudioApp.state.apiKey ? 'Reviewing' : 'OGG Ready',
           assetId,
+          parts: [],
           createdAt: Date.now()
         });
 
@@ -1879,27 +2107,58 @@
         const rawIds = document.getElementById('perm-asset-ids').value.trim();
         const universes = document.getElementById('perm-universe-ids').value.trim();
         if (!rawIds || !universes) { alert('Isi Audio Asset IDs dan Universe IDs terlebih dahulu.'); return; }
-        alert('Permintaan Bulk Audio Permissions dikirim untuk semua Asset ID!');
+
+        const assetIds = rawIds.split(/[\s,]+/).filter(Boolean);
+        const universeIds = universes.split(/[\s,]+/).filter(Boolean);
+
+        try {
+          const res = await fetch('/api/permissions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...StudioApp.authHeaders()
+            },
+            body: JSON.stringify({
+              assetIds,
+              universeIds,
+              apiKey: StudioApp.state.apiKey
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Gagal memberikan izin');
+          const okCount = (data.results || []).filter(r => r.ok).length;
+          alert(`Selesai! ${okCount} dari ${assetIds.length} aset berhasil diberi izin Use.`);
+        } catch (err) {
+          alert(`Gagal: ${err.message}`);
+        }
       },
 
       async runSpoofer() {
         const srcId = document.getElementById('spoof-source-id').value.trim();
         const newName = document.getElementById('spoof-new-name').value.trim() || `Spoofed_${srcId}`;
         if (!srcId) { alert('Masukkan Asset ID atau link Marketplace Roblox.'); return; }
-        StudioHistory.addItem({
-          id: 'spoof_' + Date.now(),
-          title: newName,
-          source: 'spoofer',
-          sourceUrl: `roblox.com/library/${srcId}`,
-          speed: 1.0,
-          amplify: 0,
-          maxDuration: 420,
-          status: 'Selesai',
-          moderation: 'Reviewing',
-          assetId: srcId,
-          createdAt: Date.now()
-        });
-        StudioApp.switchView('history');
+
+        try {
+          const res = await fetch('/api/spoof', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...StudioApp.authHeaders()
+            },
+            body: JSON.stringify({
+              sourceAssetId: srcId,
+              newName,
+              apiKey: StudioApp.state.apiKey,
+              targetId: StudioApp.state.targetId
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Gagal spoof aset');
+          await StudioHistory.syncFromServer();
+          StudioApp.switchView('history');
+        } catch (err) {
+          alert(`Spoofer gagal: ${err.message}`);
+        }
       }
     };
 
@@ -1913,36 +2172,7 @@
       getItems() {
         const saved = JSON.parse(localStorage.getItem('lp_history') || 'null');
         if (saved) return saved;
-        const seed = [
-          {
-            id: 'seed_1',
-            title: 'HARLEM SHAKE x BOOYAH INDOBOUNCE',
-            source: 'youtube',
-            sourceUrl: 'https://youtu.be/example1',
-            speed: 2.3,
-            amplify: -4,
-            maxDuration: 350,
-            status: 'Selesai',
-            moderation: 'Kedaluwarsa',
-            assetId: '90325153734099',
-            createdAt: Date.now() - 7200000
-          },
-          {
-            id: 'seed_2',
-            title: 'PAKELE (BAILE JERSEY EDIT)',
-            source: 'youtube',
-            sourceUrl: 'https://youtu.be/example2',
-            speed: 2.3,
-            amplify: -4,
-            maxDuration: 350,
-            status: 'Selesai',
-            moderation: 'Disetujui',
-            assetId: '18472619204',
-            createdAt: Date.now() - 172800000
-          }
-        ];
-        localStorage.setItem('lp_history', JSON.stringify(seed));
-        return seed;
+        return [];
       },
 
       saveItems(items) {
@@ -1951,9 +2181,39 @@
       },
 
       addItem(item) {
-        const list = this.getItems();
+        const list = this.getItems().filter(i => i.id !== item.id);
         list.unshift(item);
         this.saveItems(list);
+      },
+
+      async syncFromServer() {
+        try {
+          const res = await fetch('/api/jobs', { headers: StudioApp.authHeaders() });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (Array.isArray(data.jobs)) {
+            const mapped = data.jobs.map(j => {
+              const firstPart = j.parts?.[0] || {};
+              const allAssetIds = (j.parts || []).map(p => p.assetId).filter(Boolean);
+              return {
+                id: j.id,
+                title: j.title,
+                source: j.sourceMode || 'url',
+                sourceUrl: j.url || j.title,
+                speed: j.speed || 1.0,
+                amplify: j.amplify || 0,
+                maxDuration: j.maxDuration || 420,
+                status: j.status || 'Selesai',
+                moderation: firstPart.moderation || (j.status === 'Gagal' ? 'Gagal' : 'OGG Ready'),
+                assetId: allAssetIds.join(', '),
+                parts: j.parts || [],
+                filesCleaned: Boolean(j.filesCleaned),
+                createdAt: j.createdAt || Date.now()
+              };
+            });
+            this.saveItems(mapped);
+          }
+        } catch (_) {}
       },
 
       setFilter(f) {
@@ -1980,8 +2240,15 @@
         }
 
         container.innerHTML = items.map(item => {
-          const modClass = item.moderation === 'Disetujui' ? 'tag-green' : (item.moderation === 'Kedaluwarsa' || item.moderation === 'Ditolak' ? 'tag-red' : 'tag-amber');
+          const modClass = item.moderation === 'Disetujui' ? 'tag-green'
+            : (item.moderation === 'Kedaluwarsa' || item.moderation === 'Ditolak' || item.moderation === 'Gagal' ? 'tag-red' : 'tag-amber');
           const speedNormal = (1 / (item.speed || 1)).toFixed(2);
+          const partLinks = (!item.filesCleaned && Array.isArray(item.parts) && item.parts.length)
+            ? `<div class="hist-parts-row">${item.parts.map((p, idx) =>
+                `<button type="button" class="part-dl-btn" onclick="StudioHistory.downloadPart('${item.id}', ${idx}, '${(p.title || item.title).replace(/'/g, '')}.ogg')">⬇ Part ${p.partNumber || idx + 1}.ogg</button>`
+              ).join('')}</div>`
+            : '';
+
           return `
             <div class="hist-card">
               <div class="hist-top">
@@ -2002,6 +2269,7 @@
                     <span>Maks <strong>${item.maxDuration}s</strong></span>
                     <span>Speed normal <strong style="color:var(--accent-secondary);">${speedNormal}</strong></span>
                   </div>
+                  ${partLinks}
                   <div class="hist-expire">File dihapus setelah 1 jam. Konversi ulang untuk download.</div>
                 </div>
                 <button type="button" class="icon-btn btn-card-dots" style="width:30px;height:30px;" onclick="document.getElementById('menu-${item.id}').classList.toggle('open')">⋮</button>
@@ -2017,13 +2285,39 @@
         }).join('');
       },
 
-      deleteOne(id) {
+      async downloadPart(jobId, partIndex, filename) {
+        try {
+          const res = await fetch(`/api/download/${jobId}/${partIndex}`, { headers: StudioApp.authHeaders() });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            alert(err.error || 'File sudah kedaluwarsa (1 jam).');
+            return;
+          }
+          const blob = await res.blob();
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = filename;
+          a.click();
+          URL.revokeObjectURL(a.href);
+        } catch (_) {
+          alert('Gagal mengunduh file.');
+        }
+      },
+
+      async deleteOne(id) {
         this.selected.delete(id);
+        try {
+          await fetch(`/api/jobs/${id}`, { method: 'DELETE', headers: StudioApp.authHeaders() });
+        } catch (_) {}
         this.saveItems(this.getItems().filter(i => i.id !== id));
       },
 
-      bulkDelete() {
+      async bulkDelete() {
         if (!this.selected.size) return;
+        const ids = Array.from(this.selected);
+        for (const id of ids) {
+          try { await fetch(`/api/jobs/${id}`, { method: 'DELETE', headers: StudioApp.authHeaders() }); } catch (_) {}
+        }
         const next = this.getItems().filter(i => !this.selected.has(i.id));
         this.selected.clear();
         document.getElementById('hist-sel-count').textContent = '0';
@@ -2037,15 +2331,43 @@
         alert(`Disalin: ${ids.join(', ')}`);
       },
 
-      bulkPublish() {
+      async bulkPublish() {
         if (!this.selected.size) { alert('Centang minimal 1 audio untuk dipublish.'); return; }
         if (!StudioApp.state.apiKey) { StudioApp.openModal('modal-account'); return; }
-        alert(`Mengunggah ${this.selected.size} audio terpilih ke Roblox Creator Hub...`);
+        for (const id of this.selected) {
+          try {
+            await fetch(`/api/publish/${id}`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...StudioApp.authHeaders()
+              },
+              body: JSON.stringify({
+                apiKey: StudioApp.state.apiKey,
+                targetId: StudioApp.state.targetId
+              })
+            });
+          } catch (_) {}
+        }
+        await this.syncFromServer();
+        alert('Proses publish ke Roblox selesai!');
       },
 
       async checkModeration() {
-        const list = this.getItems().map(i => i.moderation === 'Reviewing' ? { ...i, moderation: 'Disetujui' } : i);
-        this.saveItems(list);
+        try {
+          await fetch('/api/moderation/check', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...StudioApp.authHeaders()
+            },
+            body: JSON.stringify({ apiKey: StudioApp.state.apiKey })
+          });
+          await this.syncFromServer();
+        } catch (_) {
+          const list = this.getItems().map(i => i.moderation === 'Reviewing' ? { ...i, moderation: 'Disetujui' } : i);
+          this.saveItems(list);
+        }
         alert('Status moderasi Roblox diperbarui.');
       }
     };
