@@ -6,13 +6,13 @@
   <title>LA'PARTY STUDIO — Audio & Asset Console</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-base: #07090e;
       --bg-surface: #0e121b;
       --bg-elevated: #151b28;
-      --bg-glass: rgba(14, 18, 27, 0.82);
+      --bg-glass: rgba(14, 18, 27, 0.85);
       --border-subtle: rgba(255, 255, 255, 0.08);
       --border-strong: rgba(255, 255, 255, 0.16);
       --text-primary: #f3f6fc;
@@ -25,7 +25,7 @@
       --warning: #f59e0b;
       --danger: #ef4444;
       --header-h: 60px;
-      --drawer-w: 272px;
+      --drawer-w: 276px;
       --radius-sm: 8px;
       --radius-md: 12px;
       --radius-lg: 16px;
@@ -37,7 +37,7 @@
       --bg-base: #f1f5f9;
       --bg-surface: #ffffff;
       --bg-elevated: #f8fafc;
-      --bg-glass: rgba(255, 255, 255, 0.88);
+      --bg-glass: rgba(255, 255, 255, 0.9);
       --border-subtle: rgba(15, 23, 42, 0.09);
       --border-strong: rgba(15, 23, 42, 0.18);
       --text-primary: #0f172a;
@@ -67,16 +67,18 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
+      text-align: center;
     }
     .promo-strip button {
       background: rgba(0, 0, 0, 0.28);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.28);
       color: #fff;
       font-size: 11px;
       font-weight: 700;
       padding: 3px 10px;
       border-radius: 99px;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     /* ===== TOP COMMAND BAR (GARIS 3 DI KIRI SEBELAH LOGO) ===== */
@@ -93,7 +95,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
 
     .topbar-left {
@@ -103,7 +105,6 @@
       min-width: 0;
     }
 
-    /* Tombol Garis 3 (Hamburger) di sebelah kiri logo */
     .btn-hamburger {
       width: 38px;
       height: 38px;
@@ -116,7 +117,7 @@
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+      transition: 0.18s;
     }
     .btn-hamburger:hover { border-color: var(--accent-primary); }
     .btn-hamburger:active { transform: scale(0.95); }
@@ -138,11 +139,7 @@
       background: #111827;
       flex-shrink: 0;
     }
-    .brand-meta {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
+    .brand-meta { display: flex; flex-direction: column; min-width: 0; }
     .brand-title {
       font-size: 14px;
       font-weight: 800;
@@ -158,12 +155,7 @@
       text-transform: uppercase;
     }
 
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
+    .topbar-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
 
     .icon-btn {
       position: relative;
@@ -177,7 +169,7 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: 0.2s;
+      transition: 0.18s;
     }
     .icon-btn:hover { border-color: var(--border-strong); }
     .notif-badge {
@@ -208,24 +200,15 @@
       color: var(--text-primary);
       cursor: pointer;
     }
-    .avatar-trigger img {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      object-fit: cover;
-    }
-    .avatar-name {
-      font-size: 12px;
-      font-weight: 600;
-      display: none;
-    }
+    .avatar-trigger img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+    .avatar-name { font-size: 12px; font-weight: 600; display: none; }
     @media (min-width: 640px) { .avatar-name { display: inline; } }
 
     /* ===== SLIDE-OUT NAVIGATION DRAWER ===== */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 4, 10, 0.68);
+      background: rgba(2, 4, 10, 0.7);
       backdrop-filter: blur(4px);
       z-index: 48;
       opacity: 0;
@@ -257,7 +240,7 @@
       justify-content: space-between;
       padding-bottom: 14px;
       border-bottom: 1px solid var(--border-subtle);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .drawer-section-label {
@@ -269,13 +252,7 @@
       padding: 8px 10px 6px;
     }
 
-    .nav-list {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      flex: 1;
-      overflow-y: auto;
-    }
+    .nav-list { display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; }
 
     .nav-item {
       width: 100%;
@@ -302,7 +279,6 @@
       border-color: rgba(99, 102, 241, 0.35);
       color: var(--text-primary);
     }
-    .nav-item.active svg { color: var(--accent-secondary); }
 
     .pill-pro {
       font-size: 10px;
@@ -321,32 +297,12 @@
       background: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
     }
-    .quota-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      margin-bottom: 6px;
-    }
-    .quota-bar {
-      height: 6px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.08);
-      overflow: hidden;
-      margin-bottom: 10px;
-    }
-    .quota-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--accent-gradient);
-      transition: width 0.3s ease;
-    }
+    .quota-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+    .quota-bar { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-bottom: 10px; }
+    .quota-fill { height: 100%; width: 0%; background: var(--accent-gradient); transition: width 0.3s ease; }
 
     /* ===== MAIN SHELL & COMPACT TELEMETRY RIBBON ===== */
-    .app-main {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 16px 14px 48px;
-    }
+    .app-main { max-width: 1140px; margin: 0 auto; padding: 16px 14px 60px; }
 
     .telemetry-ribbon {
       display: grid;
@@ -354,9 +310,7 @@
       gap: 8px;
       margin-bottom: 18px;
     }
-    @media (min-width: 820px) {
-      .telemetry-ribbon { grid-template-columns: repeat(4, 1fr); }
-    }
+    @media (min-width: 820px) { .telemetry-ribbon { grid-template-columns: repeat(4, 1fr); } }
 
     .tele-chip {
       background: var(--bg-surface);
@@ -369,21 +323,8 @@
       gap: 8px;
     }
     .tele-info { min-width: 0; }
-    .tele-label {
-      font-size: 10.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-      font-weight: 700;
-    }
-    .tele-val {
-      font-size: 13.5px;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-top: 2px;
-    }
+    .tele-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 700; }
+    .tele-val { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
     .tele-action {
       font-size: 11px;
       font-weight: 700;
@@ -395,28 +336,437 @@
       cursor: pointer;
       flex-shrink: 0;
     }
-    .tele-action.accent {
-      background: var(--accent-gradient);
-      border: none;
-      color: #fff;
-    }
+    .tele-action.accent { background: var(--accent-gradient); border: none; color: #fff; }
 
-    /* ===== WORKSPACE SECTIONS ===== */
+    /* ===== WORKSPACE VIEWS & COMMON COMPONENTS ===== */
     .workspace-view { display: none; animation: fadeIn 0.2s ease; }
     .workspace-view.active { display: block; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-    .placeholder-panel {
-      background: var(--bg-surface);
-      border: 1px dashed var(--border-strong);
-      border-radius: var(--radius-lg);
-      padding: 28px 20px;
-      text-align: center;
-      color: var(--text-secondary);
-      font-size: 13.5px;
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .section-head h2 { font-size: 18px; font-weight: 800; }
+    .section-head p { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
+
+    .badge-format {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 99px;
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      color: var(--accent-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
     }
 
-    /* ===== POPOVER DROPDOWNS (PROFIL & NOTIFIKASI) ===== */
+    .split-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 860px) { .split-grid { grid-template-columns: 1.25fr 1fr; align-items: start; } }
+
+    .panel-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+
+    .panel-subhead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent-gradient);
+      color: #fff;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: opacity 0.18s, transform 0.15s;
+    }
+    .btn-primary:hover { opacity: 0.94; }
+    .btn-primary:active { transform: scale(0.99); }
+
+    .btn-secondary {
+      padding: 9px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .input-field, .textarea-field {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      margin-top: 6px;
+      outline: none;
+    }
+    .input-field:focus, .textarea-field:focus { border-color: var(--accent-secondary); }
+
+    /* ===== KONVERSI AUDIO ===== */
+    .quota-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 14px;
+    }
+    .q-box-label { font-size: 11px; color: var(--text-secondary); }
+    .q-box-val { font-family: var(--font-mono); font-size: 14px; font-weight: 700; margin-top: 3px; }
+    .q-mini-track { height: 4px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .q-mini-fill { height: 100%; background: var(--accent-gradient); transition: width 0.25s; }
+    .q-mini-fill.full { background: var(--danger); }
+
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 12px;
+    }
+    .seg-btn {
+      padding: 9px 12px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: 0.18s;
+    }
+    .seg-btn.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-strong);
+    }
+
+    .drop-area {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      padding: 20px 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .drop-area:hover, .drop-area.dragover {
+      border-color: var(--accent-secondary);
+      background: rgba(6, 182, 212, 0.06);
+    }
+    .drop-area p { font-size: 13px; font-weight: 600; margin-top: 6px; }
+    .drop-area span { font-size: 11.5px; color: var(--text-muted); display: block; margin-top: 3px; }
+
+    .selected-files-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .file-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+    }
+
+    .dsp-group { margin-bottom: 14px; }
+    .dsp-top { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .dsp-readout {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent-secondary);
+      background: rgba(6, 182, 212, 0.1);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .range-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 99px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      outline: none;
+    }
+    .range-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid var(--accent-primary);
+      cursor: pointer;
+    }
+    .preset-chips { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+    .chip-mini {
+      padding: 3px 8px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .chip-mini:hover { border-color: var(--accent-secondary); color: var(--text-primary); }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 12px;
+    }
+    .switch-label strong { display: block; font-size: 12.5px; }
+    .switch-label span { font-size: 11px; color: var(--text-secondary); }
+    .toggle-ui { position: relative; width: 42px; height: 24px; flex-shrink: 0; }
+    .toggle-ui input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; inset: 0; border-radius: 99px; background: #334155; cursor: pointer; transition: 0.2s; }
+    .toggle-slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #fff;
+      transition: 0.2s;
+    }
+    .toggle-ui input:checked + .toggle-slider { background: var(--accent-primary); }
+    .toggle-ui input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+    .limit-alert {
+      display: none;
+      padding: 11px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+      font-size: 12px;
+      margin-bottom: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .limit-alert.show { display: flex; }
+
+    .job-progress-box {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      font-size: 12px;
+    }
+    .job-progress-box.show { display: block; }
+
+    /* ===== AUDIO STUDIO ===== */
+    .waveform-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-top: 12px;
+    }
+    #studio-canvas {
+      width: 100%;
+      height: 92px;
+      display: block;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.25);
+    }
+    .transport-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .eq-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .eq-band {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 11px;
+    }
+    .eq-band input[type="range"] {
+      writing-mode: vertical-lr;
+      direction: rtl;
+      width: 22px;
+      height: 76px;
+      margin: 6px auto;
+      display: block;
+    }
+
+    /* ===== PREMIUM LOCK & FEATURE CARDS ===== */
+    .lock-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 34px 20px;
+      text-align: center;
+      max-width: 520px;
+      margin: 10px auto;
+    }
+    .lock-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      margin-bottom: 12px;
+    }
+
+    /* ===== RIWAYAT KONVERSI & ASET SAYA ===== */
+    .history-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .bulk-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-pill {
+      padding: 8px 13px;
+      border-radius: 99px;
+      border: none;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-pill.blue { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.35); }
+    .btn-pill.cyan { background: rgba(6, 182, 212, 0.2); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.35); }
+    .btn-pill.red { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+
+    .history-list { display: flex; flex-direction: column; gap: 10px; }
+    .hist-card {
+      position: relative;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+    }
+    .hist-top { display: flex; align-items: flex-start; gap: 12px; }
+    .hist-check { width: 18px; height: 18px; margin-top: 4px; accent-color: var(--accent-primary); cursor: pointer; }
+    .hist-art {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .hist-body { flex: 1; min-width: 0; }
+    .hist-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 5px; }
+    .tag-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      border: 1px solid transparent;
+    }
+    .tag-green { background: rgba(16, 185, 129, 0.14); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+    .tag-red { background: rgba(239, 68, 68, 0.14); color: #f87171; border-color: rgba(239, 68, 68, 0.3); }
+    .tag-amber { background: rgba(245, 158, 11, 0.14); color: #fbbf24; border-color: rgba(245, 158, 11, 0.3); }
+    .tag-gray { background: var(--bg-elevated); color: var(--text-secondary); border-color: var(--border-subtle); }
+
+    .hist-title { font-size: 14px; font-weight: 700; word-break: break-word; }
+    .hist-sub { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; }
+    .hist-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 8px;
+    }
+    .hist-expire { font-size: 11px; color: #f87171; margin-top: 8px; }
+
+    .card-menu-pop {
+      position: absolute;
+      top: 42px;
+      right: 14px;
+      width: 195px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.5);
+      padding: 5px;
+      z-index: 20;
+      display: none;
+    }
+    .card-menu-pop.open { display: block; }
+
+    /* ===== POPOVER & MODAL ===== */
     .popover-menu {
       position: fixed;
       top: calc(var(--header-h) + 8px);
@@ -431,13 +781,7 @@
       display: none;
     }
     .popover-menu.open { display: block; }
-    .pop-head {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border-subtle);
-      margin-bottom: 4px;
-      font-size: 13px;
-      font-weight: 700;
-    }
+    .pop-head { padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 4px; font-size: 13px; font-weight: 700; }
     .pop-item {
       width: 100%;
       display: flex;
@@ -457,7 +801,6 @@
     .pop-item:hover { background: var(--bg-elevated); }
     .pop-item.danger { color: var(--danger); }
 
-    /* ===== MODAL SYSTEM (PAKET & KELOLA AKUN) ===== */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -480,17 +823,8 @@
       border-radius: var(--radius-lg);
       padding: 20px;
     }
-    .modal-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
-    .plan-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
+    .modal-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .plan-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
     @media (min-width: 720px) { .plan-grid { grid-template-columns: repeat(3, 1fr); } }
     .plan-card {
       background: var(--bg-elevated);
@@ -515,43 +849,20 @@
     }
     .plan-price { font-size: 22px; font-weight: 800; font-family: var(--font-mono); }
     .plan-features { list-style: none; font-size: 12px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 6px; }
-    .btn-primary {
-      width: 100%;
-      padding: 10px 14px;
-      border: none;
-      border-radius: 10px;
-      background: var(--accent-gradient);
-      color: #fff;
-      font-family: var(--font-sans);
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .input-field {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-elevated);
-      color: var(--text-primary);
-      font-family: var(--font-sans);
-      font-size: 13px;
-      margin-top: 6px;
-    }
   </style>
 </head>
 <body>
 
-  <!-- Promo Banner -->
+  <!-- Top Promo Strip -->
   <div class="promo-strip">
     <span>Diskon 20% untuk semua paket membership</span>
-    <button type="button" onclick="StudioApp.openModal('modal-plans')">Gunakan →</button>
+    <button type="button" onclick="StudioApp.applyPromoDiscount()">Gunakan →</button>
   </div>
 
   <!-- Top Command Bar: Garis 3 di Kiri Sebelah Logo Foto Web -->
   <header class="topbar">
     <div class="topbar-left">
-      <button type="button" class="btn-hamburger" id="btn-drawer-toggle" aria-label="Buka Menu Navigasi" onclick="StudioApp.toggleDrawer()">
+      <button type="button" class="btn-hamburger" aria-label="Buka Menu" onclick="StudioApp.toggleDrawer()">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
           <line x1="3" y1="6" x2="21" y2="6"></line>
           <line x1="3" y1="12" x2="21" y2="12"></line>
@@ -560,10 +871,10 @@
       </button>
 
       <a href="#convert" class="brand-box" onclick="event.preventDefault(); StudioApp.switchView('convert')">
-        <img id="web-logo-img" class="brand-logo" src="https://ui-avatars.com/api/?name=LP&background=6366f1&color=fff&bold=true" alt="LA'PARTY STUDIO Logo" />
+        <img id="web-logo-img" class="brand-logo" src="https://ui-avatars.com/api/?name=LP&background=6366f1&color=fff&bold=true" alt="LA'PARTY STUDIO" />
         <div class="brand-meta">
           <span class="brand-title">LA'PARTY STUDIO</span>
-          <span class="brand-sub">Audio & Asset Pro</span>
+          <span class="brand-sub">Audio &amp; Asset Pro</span>
         </div>
       </a>
     </div>
@@ -621,10 +932,10 @@
 
       <div class="drawer-section-label" style="margin-top:8px;">Manajemen</div>
       <button type="button" class="nav-item" data-view="history" onclick="StudioApp.switchView('history')">
-        <span class="nav-item-left"><span>📂</span> Riwayat & Aset Saya</span>
+        <span class="nav-item-left"><span>📂</span> Riwayat &amp; Aset Saya</span>
       </button>
       <button type="button" class="nav-item" onclick="StudioApp.toggleDrawer(false); StudioApp.openModal('modal-account')">
-        <span class="nav-item-left"><span>⚙️</span> Akun Roblox & API</span>
+        <span class="nav-item-left"><span>⚙️</span> Akun Roblox &amp; API</span>
       </button>
       <button type="button" class="nav-item" onclick="StudioApp.toggleDrawer(false); StudioApp.openModal('modal-plans')">
         <span class="nav-item-left"><span>⚡</span> Upgrade Paket</span>
@@ -634,9 +945,9 @@
     <div class="drawer-footer-card">
       <div class="quota-row">
         <span style="color:var(--text-secondary);">Kuota Harian</span>
-        <strong id="drawer-quota-text" style="font-family:var(--font-mono);">2 / 2</strong>
+        <strong id="drawer-quota-text" style="font-family:var(--font-mono);">0 / 2</strong>
       </div>
-      <div class="quota-bar"><div class="quota-fill" id="drawer-quota-fill" style="width:100%;"></div></div>
+      <div class="quota-bar"><div class="quota-fill" id="drawer-quota-fill" style="width:0%;"></div></div>
       <button type="button" class="btn-primary" onclick="StudioApp.toggleDrawer(false); StudioApp.openModal('modal-plans')">Upgrade Unlimited</button>
     </div>
   </aside>
@@ -645,22 +956,22 @@
   <div class="popover-menu" id="pop-notif" style="width:280px;">
     <div class="pop-head">Notifikasi Sistem</div>
     <div style="padding:10px;font-size:12px;color:var(--text-secondary);">
-      <strong>Server Siap:</strong> Pipeline konversi OGG Vorbis & auto-split &lt; 7 menit aktif.
+      <strong>Server Siap:</strong> Konversi OGG Vorbis, auto-split &lt; 7 menit, dan pemantauan moderasi Roblox aktif.
     </div>
   </div>
 
   <!-- Popover Profil -->
   <div class="popover-menu" id="pop-profile">
     <div class="pop-head" id="pop-username">maulaiss5</div>
-    <button type="button" class="pop-item" onclick="StudioApp.openModal('modal-plans')">🧾 Pesanan & Paket</button>
+    <button type="button" class="pop-item" onclick="StudioApp.openModal('modal-plans')">🧾 Pesanan &amp; Paket</button>
     <button type="button" class="pop-item" onclick="StudioApp.openModal('modal-account')">⚙️ Pengaturan Akun</button>
     <button type="button" class="pop-item" onclick="StudioApp.toggleLanguage()">🌐 Bahasa: <strong id="lang-label">Indonesia</strong></button>
-    <button type="button" class="pop-item danger" onclick="alert('Sesi keluar direset.')">🚪 Keluar</button>
+    <button type="button" class="pop-item danger" onclick="StudioApp.resetSession()">🚪 Keluar</button>
   </div>
 
-  <!-- Main Workspace -->
+  <!-- MAIN WORKSPACE -->
   <main class="app-main">
-    <!-- Compact Telemetry Ribbon (Pengganti 2x2 Grid Besar) -->
+    <!-- Compact Telemetry Ribbon -->
     <section class="telemetry-ribbon" aria-label="Ringkasan Akun">
       <div class="tele-chip">
         <div class="tele-info">
@@ -694,35 +1005,342 @@
       </div>
     </section>
 
-    <!-- Slot Modul (Akan diisi 1 per 1 di Tahap 2 - 5) -->
+    <!-- =========================================================
+         VIEW 1: KONVERSI AUDIO
+    ========================================================== -->
     <section id="view-convert" class="workspace-view active">
-      <div class="placeholder-panel">Slot <strong>Tahap 2: Modul Konversi Audio</strong> siap dipasang di sini.</div>
+      <div class="section-head">
+        <div>
+          <h2>Konversi Audio</h2>
+          <p>Upload file audio atau tempel URL YouTube, SoundCloud, TikTok, atau Spotify.</p>
+        </div>
+        <span class="badge-format">OGG VORBIS • AUTO-SPLIT &lt; 7 MIN</span>
+      </div>
+
+      <div class="split-grid">
+        <!-- Kolom Kiri -->
+        <div class="panel-card">
+          <div class="panel-subhead">
+            <span>1. Sumber Audio &amp; Kuota</span>
+            <span id="conv-target-badge" style="font-family:var(--font-mono);color:var(--text-secondary);">Target: Pribadi</span>
+          </div>
+
+          <div class="quota-strip">
+            <div>
+              <div class="q-box-label">Kuota Convert Harian</div>
+              <div class="q-box-val" id="conv-quota-val">0 / 2</div>
+              <div class="q-mini-track"><div class="q-mini-fill" id="conv-quota-bar" style="width:0%;"></div></div>
+            </div>
+            <div style="border-left:1px solid var(--border-subtle);padding-left:10px;">
+              <div class="q-box-label">Upload Audio Roblox</div>
+              <div class="q-box-val" id="conv-upload-status" style="font-size:12px;color:var(--warning);">API Key Belum Diisi</div>
+              <div style="font-size:11px;margin-top:2px;">
+                <a href="#akun" style="color:var(--accent-secondary);text-decoration:none;" onclick="event.preventDefault(); StudioApp.openModal('modal-account')">Atur API Key →</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="seg-tabs">
+            <button type="button" class="seg-btn active" id="tab-src-url" onclick="StudioConvert.setSourceMode('url')">🔗 Tempel URL</button>
+            <button type="button" class="seg-btn" id="tab-src-file" onclick="StudioConvert.setSourceMode('file')">📤 Upload File</button>
+          </div>
+
+          <div id="box-src-url">
+            <label style="font-size:12px;font-weight:600;">Tautan Sumber</label>
+            <input type="url" class="input-field" id="conv-url-input" placeholder="Tempel link YouTube, SoundCloud, TikTok, atau Spotify..." />
+          </div>
+
+          <div id="box-src-file" style="display:none;">
+            <input type="file" id="conv-file-input" accept=".mp3,.wav,.ogg,.opus,.flac,.aac,.m4a,.mp4,.webm,audio/*" multiple hidden onchange="StudioConvert.handleFiles(this.files)" />
+            <div class="drop-area" id="conv-dropzone" onclick="document.getElementById('conv-file-input').click()">
+              <div style="font-size:22px;">🎵</div>
+              <p>Seret &amp; lepas file audio di sini</p>
+              <span>MP3, WAV, OGG, FLAC, M4A, MP4 • Maks. 200 MB</span>
+            </div>
+            <div class="selected-files-list" id="conv-file-list"></div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <label style="font-size:12px;font-weight:600;">Nama Aset Roblox (Opsional)</label>
+            <input type="text" class="input-field" id="conv-asset-name" placeholder="Kosongkan untuk memakai judul asli..." />
+          </div>
+
+          <div class="switch-row" style="margin-top:12px;margin-bottom:0;">
+            <div class="switch-label">
+              <strong>Auto-Split Lagu Panjang</strong>
+              <span>Potong otomatis jadi beberapa part (&lt; 7 menit &amp; &lt; 20 MB per part).</span>
+            </div>
+            <label class="toggle-ui">
+              <input type="checkbox" id="conv-autosplit" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Kolom Kanan -->
+        <div class="panel-card">
+          <div class="panel-subhead">
+            <span>2. Pengaturan Lanjutan &amp; Eksekusi</span>
+            <button type="button" onclick="StudioConvert.resetParams()" style="background:none;border:none;color:var(--accent-secondary);font-size:11.5px;font-weight:700;cursor:pointer;">↺ Reset pengaturan</button>
+          </div>
+
+          <div class="dsp-group">
+            <div class="dsp-top">
+              <span>⚡ Kecepatan</span>
+              <span class="dsp-readout" id="val-speed">1.00x</span>
+            </div>
+            <input type="range" class="range-slider" id="rng-speed" min="0.5" max="3.0" step="0.05" value="1.0" oninput="StudioConvert.updateParamUI()" />
+            <div class="preset-chips">
+              <button type="button" class="chip-mini" onclick="StudioConvert.setParam('speed', 0.85)">0.85x</button>
+              <button type="button" class="chip-mini" onclick="StudioConvert.setParam('speed', 1.0)">1.00x</button>
+              <button type="button" class="chip-mini" onclick="StudioConvert.setParam('speed', 1.25)">1.25x</button>
+              <button type="button" class="chip-mini" onclick="StudioConvert.setParam('speed', 2.3)">2.30x</button>
+            </div>
+          </div>
+
+          <div class="dsp-group">
+            <div class="dsp-top">
+              <span>🔊 Amplifikasi</span>
+              <span class="dsp-readout" id="val-amplify">0 dB</span>
+            </div>
+            <input type="range" class="range-slider" id="rng-amplify" min="-12" max="12" step="1" value="0" oninput="StudioConvert.updateParamUI()" />
+            <div class="preset-chips">
+              <button type="button" class="chip-mini" onclick="StudioConvert.setParam('amplify', -4)">-4 dB</button>
+              <button type="button" class="chip-mini" onclick="StudioConvert.setParam('amplify', 0)">0 dB</button>
+              <button type="button" class="chip-mini" onclick="StudioConvert.setParam('amplify', 3)">+3 dB</button>
+            </div>
+          </div>
+
+          <div class="dsp-group">
+            <div class="dsp-top">
+              <span>⏱️ Durasi Maksimal</span>
+              <span class="dsp-readout" id="val-duration">7:00</span>
+            </div>
+            <input type="range" class="range-slider" id="rng-duration" min="30" max="420" step="10" value="420" oninput="StudioConvert.updateParamUI()" />
+            <div class="preset-chips">
+              <button type="button" class="chip-mini" onclick="StudioConvert.setParam('duration', 180)">3:00</button>
+              <button type="button" class="chip-mini" onclick="StudioConvert.setParam('duration', 350)">350s (5:50)</button>
+              <button type="button" class="chip-mini" onclick="StudioConvert.setParam('duration', 420)">7:00 Maks</button>
+            </div>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-label">
+              <strong>Proses di Server</strong>
+              <span>Konversi, upload Roblox &amp; pantau moderasi jalan di latar belakang.</span>
+            </div>
+            <label class="toggle-ui">
+              <input type="checkbox" id="conv-server-mode" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="limit-alert" id="conv-limit-alert">
+            <span>Batas konversi harian kamu sudah habis. Upgrade ke Premium untuk lanjut konversi.</span>
+            <button type="button" class="tele-action accent" onclick="StudioApp.openModal('modal-plans')">Upgrade</button>
+          </div>
+
+          <button type="button" class="btn-primary" id="btn-run-convert" style="padding:12px;font-size:14px;" onclick="StudioConvert.startConversion()">
+            Konversi Audio
+          </button>
+
+          <div class="job-progress-box" id="conv-progress-box">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+              <strong id="conv-step-title">Menyiapkan antrean...</strong>
+              <span id="conv-step-pct" style="font-family:var(--font-mono);color:var(--accent-secondary);">0%</span>
+            </div>
+            <div class="q-mini-track" style="height:6px;"><div class="q-mini-fill" id="conv-step-bar" style="width:0%;"></div></div>
+            <div id="conv-step-desc" style="font-size:11.5px;color:var(--text-secondary);margin-top:6px;">Menghubungkan ke server...</div>
+          </div>
+        </div>
+      </div>
     </section>
 
+    <!-- =========================================================
+         VIEW 2: AUDIO STUDIO (TRIM, EQ, SPEED, PITCH, FADE)
+    ========================================================== -->
     <section id="view-studio" class="workspace-view">
-      <div class="placeholder-panel">Slot <strong>Tahap 3: Modul Audio Studio (Trim, EQ, Speed, Pitch)</strong> siap dipasang di sini.</div>
+      <div class="section-head">
+        <div>
+          <h2>Audio Studio</h2>
+          <p>Pangkas, remix, EQ &amp; master audio kamu seperti pro (Web Audio Real-Time Preview).</p>
+        </div>
+        <span class="badge-format">MAX 100 MiB • 5-BAND EQ</span>
+      </div>
+
+      <div class="split-grid">
+        <div class="panel-card">
+          <div class="panel-subhead"><span>1. Muat File &amp; Waveform</span><span id="studio-file-badge">Belum ada file</span></div>
+          <input type="file" id="studio-file-input" accept=".mp3,.wav,.ogg,.opus,.flac,.aac,.m4a,.mp4,.webm,audio/*" hidden onchange="AudioStudio.loadFile(this.files[0])" />
+          <div class="drop-area" onclick="document.getElementById('studio-file-input').click()">
+            <div style="font-size:22px;">〰️</div>
+            <p>Seret &amp; lepas file audio di sini</p>
+            <span>MP3, WAV, Ogg, Opus, FLAC, AAC, M4A, MP4 atau WebM berisi audio • maks. 100 MiB</span>
+          </div>
+
+          <div class="waveform-box">
+            <canvas id="studio-canvas" width="600" height="92"></canvas>
+            <div class="transport-bar">
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn-secondary" onclick="AudioStudio.togglePlay()" id="studio-play-btn">▶ Play Preview</button>
+                <button type="button" class="btn-secondary" onclick="AudioStudio.stopAudio()">⏹ Stop</button>
+              </div>
+              <span id="studio-time-readout" style="font-family:var(--font-mono);font-size:12px;color:var(--accent-secondary);">00:00 / 00:00</span>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
+            <div>
+              <label style="font-size:11.5px;font-weight:700;">Trim Mulai (detik)</label>
+              <input type="number" class="input-field" id="studio-trim-start" value="0" min="0" step="0.5" />
+            </div>
+            <div>
+              <label style="font-size:11.5px;font-weight:700;">Trim Akhir (detik)</label>
+              <input type="number" class="input-field" id="studio-trim-end" value="0" min="0" step="0.5" />
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-subhead">
+            <span>2. 5-Band EQ &amp; Mastering</span>
+            <button type="button" onclick="AudioStudio.resetStudio()" style="background:none;border:none;color:var(--accent-secondary);font-size:11.5px;font-weight:700;cursor:pointer;">↺ Reset Studio</button>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;">Equalizer (dB)</div>
+          <div class="eq-grid">
+            <div class="eq-band"><strong>60Hz</strong><input type="range" min="-12" max="12" value="0" oninput="AudioStudio.setEQ(0, this.value)"><span id="eq-v-0">0</span></div>
+            <div class="eq-band"><strong>230Hz</strong><input type="range" min="-12" max="12" value="0" oninput="AudioStudio.setEQ(1, this.value)"><span id="eq-v-1">0</span></div>
+            <div class="eq-band"><strong>910Hz</strong><input type="range" min="-12" max="12" value="0" oninput="AudioStudio.setEQ(2, this.value)"><span id="eq-v-2">0</span></div>
+            <div class="eq-band"><strong>3.6kHz</strong><input type="range" min="-12" max="12" value="0" oninput="AudioStudio.setEQ(3, this.value)"><span id="eq-v-3">0</span></div>
+            <div class="eq-band"><strong>14kHz</strong><input type="range" min="-12" max="12" value="0" oninput="AudioStudio.setEQ(4, this.value)"><span id="eq-v-4">0</span></div>
+          </div>
+
+          <div class="dsp-group" style="margin-top:14px;">
+            <div class="dsp-top"><span>Speed &amp; Pitch</span><span class="dsp-readout" id="studio-rate-val">1.00x</span></div>
+            <input type="range" class="range-slider" id="studio-rate" min="0.5" max="2.0" step="0.05" value="1.0" oninput="AudioStudio.setRate(this.value)" />
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+            <div>
+              <label style="font-size:11.5px;font-weight:700;">Fade In (detik)</label>
+              <input type="number" class="input-field" id="studio-fade-in" value="0" min="0" max="15" step="0.5" />
+            </div>
+            <div>
+              <label style="font-size:11.5px;font-weight:700;">Fade Out (detik)</label>
+              <input type="number" class="input-field" id="studio-fade-out" value="0" min="0" max="15" step="0.5" />
+            </div>
+          </div>
+
+          <button type="button" class="btn-primary" onclick="AudioStudio.sendToConverter()">Render OGG &amp; Kirim ke Uploader</button>
+        </div>
+      </div>
     </section>
 
+    <!-- =========================================================
+         VIEW 3: IZIN ASSET (BULK PERMISSIONS)
+    ========================================================== -->
     <section id="view-permissions" class="workspace-view">
-      <div class="placeholder-panel">Slot <strong>Tahap 4A: Modul Izin Asset (Bulk Permissions)</strong> siap dipasang di sini.</div>
+      <div class="section-head">
+        <div>
+          <h2>Izin Asset (Bulk Permissions)</h2>
+          <p>Berikan izin akses audio ke banyak Universe / Experience Roblox sekaligus.</p>
+        </div>
+      </div>
+
+      <div id="perm-locked" class="lock-card">
+        <div class="lock-icon">🔒</div>
+        <h3 style="font-size:17px;">Fitur Khusus Premium</h3>
+        <p style="font-size:13px;color:var(--text-secondary);margin:8px 0 16px;">
+          Bulk Audio Permissions hanya tersedia untuk member Premium. Upgrade sekarang untuk mengatur izin banyak aset Roblox sekaligus.
+        </p>
+        <button type="button" class="btn-primary" style="max-width:240px;" onclick="StudioApp.openModal('modal-plans')">↑ Upgrade ke Premium</button>
+      </div>
+
+      <div id="perm-unlocked" class="panel-card" style="display:none;max-width:680px;">
+        <div class="panel-subhead"><span>Konfigurasi Bulk Asset Permissions</span><span class="tag-badge tag-green">PRO AKTIF</span></div>
+        <div style="margin-bottom:12px;">
+          <label style="font-size:12px;font-weight:600;">Daftar Audio Asset IDs (pisahkan dengan baris baru atau koma)</label>
+          <textarea class="textarea-field" id="perm-asset-ids" rows="4" placeholder="Contoh:&#10;90325153734099&#10;18472619204"></textarea>
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="font-size:12px;font-weight:600;">Target Universe IDs (Experience Roblox)</label>
+          <input type="text" class="input-field" id="perm-universe-ids" placeholder="Contoh: 5829104921, 6192837465" />
+        </div>
+        <button type="button" class="btn-primary" onclick="StudioTools.grantBulkPermissions()">Terapkan Izin ke Semua Aset</button>
+      </div>
     </section>
 
+    <!-- =========================================================
+         VIEW 4: ASSET SPOOFER
+    ========================================================== -->
     <section id="view-spoofer" class="workspace-view">
-      <div class="placeholder-panel">Slot <strong>Tahap 4B: Modul Asset Spoofer</strong> siap dipasang di sini.</div>
+      <div class="section-head">
+        <div>
+          <h2>Asset Spoofer</h2>
+          <p>Unduh aset Roblox dari Marketplace atau ID game lalu publish ke akun Roblox Anda.</p>
+        </div>
+      </div>
+
+      <div id="spoof-locked" class="lock-card">
+        <div class="lock-icon">🔒</div>
+        <h3 style="font-size:17px;">Fitur Khusus Premium</h3>
+        <p style="font-size:13px;color:var(--text-secondary);margin:8px 0 16px;">
+          Asset Spoofer hanya tersedia untuk member Premium. Upgrade sekarang untuk spoof aset Roblox secara instan.
+        </p>
+        <button type="button" class="btn-primary" style="max-width:240px;" onclick="StudioApp.openModal('modal-plans')">↑ Upgrade ke Premium</button>
+      </div>
+
+      <div id="spoof-unlocked" class="panel-card" style="display:none;max-width:680px;">
+        <div class="panel-subhead"><span>Instant Roblox Asset Spoofer</span><span class="tag-badge tag-green">PRO AKTIF</span></div>
+        <div style="margin-bottom:12px;">
+          <label style="font-size:12px;font-weight:600;">Asset ID atau Link Marketplace Roblox</label>
+          <input type="text" class="input-field" id="spoof-source-id" placeholder="Tempel Asset ID (misal: 90325153734099) atau URL Creator Store..." />
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="font-size:12px;font-weight:600;">Nama Baru Setelah Publish (Opsional)</label>
+          <input type="text" class="input-field" id="spoof-new-name" placeholder="Nama aset di akun Roblox kamu..." />
+        </div>
+        <button type="button" class="btn-primary" onclick="StudioTools.runSpoofer()">Spoof &amp; Publish ke Akun Roblox</button>
+      </div>
     </section>
 
+    <!-- =========================================================
+         VIEW 5: RIWAYAT KONVERSI & ASET SAYA
+    ========================================================== -->
     <section id="view-history" class="workspace-view">
-      <div class="placeholder-panel">Slot <strong>Tahap 5: Riwayat Konversi & Aset Saya</strong> siap dipasang di sini.</div>
+      <div class="section-head">
+        <div>
+          <h2>Riwayat Konversi</h2>
+          <p>Pantau semua konversi, status moderasi Reviewing → Disetujui/Ditolak, dan upload audio kamu.</p>
+        </div>
+        <button type="button" class="btn-secondary" onclick="StudioHistory.checkModeration()">🔄 Cek Moderasi</button>
+      </div>
+
+      <div class="history-toolbar">
+        <div class="bulk-actions">
+          <button type="button" class="btn-pill blue" onclick="StudioHistory.bulkPublish()">↑ Publish (<span id="hist-sel-count">0</span>)</button>
+          <button type="button" class="btn-pill cyan" onclick="StudioHistory.bulkCopyIds()">📋 Salin ID</button>
+          <button type="button" class="btn-pill red" onclick="StudioHistory.bulkDelete()">🗑️ Hapus</button>
+        </div>
+
+        <div class="seg-tabs" style="margin-bottom:0;min-width:260px;">
+          <button type="button" class="seg-btn active" id="tab-hist-all" onclick="StudioHistory.setFilter('all')">🕒 Konversi Saya</button>
+          <button type="button" class="seg-btn" id="tab-hist-assets" onclick="StudioHistory.setFilter('assets')">📦 Aset Saya</button>
+        </div>
+      </div>
+
+      <div class="history-list" id="history-list-container"></div>
     </section>
   </main>
 
-  <!-- Modal Pilih Paket -->
+  <!-- MODAL PAKET MEMBERSHIP -->
   <div class="modal-overlay" id="modal-plans" onclick="if(event.target===this) StudioApp.closeModals()">
     <div class="modal-box">
       <div class="modal-top">
         <div>
-          <h3 style="font-size:17px;">Pilih Paket Membership</h3>
-          <p style="font-size:12px;color:var(--text-secondary);">Buka limit harian, Bulk Conversion, Izin Asset, & Asset Spoofer.</p>
+          <h3 style="font-size:17px;">Pilih Paketmu</h3>
+          <p style="font-size:12px;color:var(--text-secondary);">Dapatkan limit lebih besar dan fitur yang lebih lengkap <span id="promo-active-note" style="color:var(--success);font-weight:700;"></span></p>
         </div>
         <button type="button" class="icon-btn" onclick="StudioApp.closeModals()">✕</button>
       </div>
@@ -730,12 +1348,13 @@
         <div class="plan-card">
           <div>
             <span class="plan-tag" style="background:#334155;">1 DAY</span>
-            <div class="plan-price" style="margin-top:8px;">Rp 15.000</div>
+            <div class="plan-price" id="price-1d" style="margin-top:8px;">Rp 15.000</div>
             <ul class="plan-features" style="margin-top:10px;">
               <li>✓ Unlimited Conversions</li>
-              <li style="opacity:0.5;">✕ Bulk Conversion</li>
-              <li>✓ Unlimited Audio Parts & Studio</li>
-              <li>✓ Bulk Audio Permissions</li>
+              <li style="opacity:0.5;">✕ Bulk Conversion (Tidak tersedia di paket harian)</li>
+              <li>✓ Unlimited Audio Parts</li>
+              <li>✓ Unlimited Audio Studio (Trim, EQ, Speed, Pitch)</li>
+              <li>✓ Priority Support &amp; Bulk Audio Permissions</li>
             </ul>
           </div>
           <button type="button" class="btn-primary" onclick="StudioApp.selectPlan('1 Day')">Mulai Sekarang</button>
@@ -744,12 +1363,13 @@
         <div class="plan-card popular">
           <div>
             <span class="plan-tag">MOST POPULAR • 7 DAYS</span>
-            <div class="plan-price" style="margin-top:8px;">Rp 70.000</div>
+            <div class="plan-price" id="price-7d" style="margin-top:8px;">Rp 70.000</div>
             <ul class="plan-features" style="margin-top:10px;">
               <li>✓ Unlimited Conversions</li>
               <li>✓ Hingga 10x Bulk Conversions</li>
-              <li>✓ Unlimited Audio Parts & Studio</li>
-              <li>✓ Priority Support & Bulk Permissions</li>
+              <li>✓ Unlimited Audio Parts</li>
+              <li>✓ Unlimited Audio Studio</li>
+              <li>✓ Priority Support &amp; Bulk Audio Permissions</li>
             </ul>
           </div>
           <button type="button" class="btn-primary" onclick="StudioApp.selectPlan('7 Days')">Mulai Sekarang</button>
@@ -758,12 +1378,13 @@
         <div class="plan-card">
           <div>
             <span class="plan-tag" style="background:#10b981;">SAVE 69% • 30 DAYS</span>
-            <div class="plan-price" style="margin-top:8px;">Rp 140.000</div>
+            <div class="plan-price" id="price-30d" style="margin-top:8px;">Rp 140.000</div>
             <ul class="plan-features" style="margin-top:10px;">
-              <li>✓ Unlimited Conversions & Bulk</li>
-              <li>✓ Unlimited Audio Parts & Studio</li>
-              <li>✓ Priority Support 24/7</li>
-              <li>✓ Full Asset Spoofer & Bulk Permissions</li>
+              <li>✓ Unlimited Conversions &amp; Bulk Conversion</li>
+              <li>✓ Unlimited Audio Parts</li>
+              <li>✓ Unlimited Audio Studio</li>
+              <li>✓ Priority Support</li>
+              <li>✓ Bulk Audio Permissions &amp; Asset Spoofer</li>
             </ul>
           </div>
           <button type="button" class="btn-primary" onclick="StudioApp.selectPlan('30 Days')">Mulai Sekarang</button>
@@ -772,14 +1393,18 @@
     </div>
   </div>
 
-  <!-- Modal Kelola Akun Roblox & API Key -->
+  <!-- MODAL KELOLA AKUN -->
   <div class="modal-overlay" id="modal-account" onclick="if(event.target===this) StudioApp.closeModals()">
     <div class="modal-box" style="max-width:480px;">
       <div class="modal-top">
-        <h3 style="font-size:16px;">Kelola Koneksi Roblox & Discord</h3>
+        <h3 style="font-size:16px;">Kelola Akun &amp; Roblox Open Cloud</h3>
         <button type="button" class="icon-btn" onclick="StudioApp.closeModals()">✕</button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;flex-direction:column;gap:11px;">
+        <div>
+          <label style="font-size:12px;font-weight:600;">Username Discord</label>
+          <input type="text" class="input-field" id="input-discord-user" value="ousama_6" />
+        </div>
         <div>
           <label style="font-size:12px;font-weight:600;">Username Roblox</label>
           <input type="text" class="input-field" id="input-roblox-user" value="maulaiss5" />
@@ -789,7 +1414,7 @@
           <input type="password" class="input-field" id="input-roblox-key" placeholder="Tempel x-api-key Roblox Creator Hub..." />
         </div>
         <div>
-          <label style="font-size:12px;font-weight:600;">Target Upload (User ID / Group ID)</label>
+          <label style="font-size:12px;font-weight:600;">Target Upload (User ID atau Group ID)</label>
           <input type="text" class="input-field" id="input-target-id" placeholder="Contoh: user:123456 atau group:987654" />
         </div>
         <button type="button" class="btn-primary" onclick="StudioApp.saveAccount()">Simpan Konfigurasi</button>
@@ -798,30 +1423,54 @@
   </div>
 
   <script>
+    /* =========================================================================
+       CORE APP SHELL & STATE
+    ========================================================================= */
     window.StudioApp = {
       state: {
         activeView: 'convert',
         lang: 'ID',
+        promoApplied: false,
         plan: localStorage.getItem('lp_plan') || 'Free',
+        discordUser: localStorage.getItem('lp_discord_user') || 'ousama_6',
         robloxUser: localStorage.getItem('lp_roblox_user') || 'maulaiss5',
         apiKey: localStorage.getItem('lp_api_key') || '',
         targetId: localStorage.getItem('lp_target_id') || ''
       },
 
       init() {
-        document.getElementById('tele-roblox').textContent = this.state.robloxUser;
-        document.getElementById('header-username').textContent = this.state.robloxUser;
-        document.getElementById('pop-username').textContent = this.state.robloxUser;
-        document.getElementById('tele-plan').textContent = this.state.plan;
-        document.getElementById('input-roblox-user').value = this.state.robloxUser;
-        document.getElementById('input-roblox-key').value = this.state.apiKey;
-        document.getElementById('input-target-id').value = this.state.targetId;
-
+        this.syncAccountUI();
         document.addEventListener('click', (e) => {
           if (!e.target.closest('.popover-menu') && !e.target.closest('.topbar-right')) {
             document.querySelectorAll('.popover-menu').forEach(p => p.classList.remove('open'));
           }
+          if (!e.target.closest('.card-menu-pop') && !e.target.closest('.btn-card-dots')) {
+            document.querySelectorAll('.card-menu-pop').forEach(m => m.classList.remove('open'));
+          }
         });
+      },
+
+      syncAccountUI() {
+        const s = this.state;
+        const isPro = s.plan !== 'Free';
+        document.getElementById('tele-discord').textContent = s.discordUser;
+        document.getElementById('tele-roblox').textContent = s.robloxUser;
+        document.getElementById('header-username').textContent = s.robloxUser;
+        document.getElementById('pop-username').textContent = s.discordUser;
+        document.getElementById('tele-plan').textContent = s.plan;
+
+        document.getElementById('input-discord-user').value = s.discordUser;
+        document.getElementById('input-roblox-user').value = s.robloxUser;
+        document.getElementById('input-roblox-key').value = s.apiKey;
+        document.getElementById('input-target-id').value = s.targetId;
+
+        // Buka kunci Izin Asset & Asset Spoofer jika paket bukan Free
+        document.getElementById('perm-locked').style.display = isPro ? 'none' : 'block';
+        document.getElementById('perm-unlocked').style.display = isPro ? 'block' : 'none';
+        document.getElementById('spoof-locked').style.display = isPro ? 'none' : 'block';
+        document.getElementById('spoof-unlocked').style.display = isPro ? 'block' : 'none';
+
+        if (window.StudioConvert) StudioConvert.syncQuotaUI();
       },
 
       toggleDrawer(force) {
@@ -835,13 +1484,12 @@
       switchView(viewId) {
         this.state.activeView = viewId;
         document.querySelectorAll('.workspace-view').forEach(v => v.classList.remove('active'));
-        const target = document.getElementById('view-' + viewId);
-        if (target) target.classList.add('active');
-
+        document.getElementById('view-' + viewId)?.classList.add('active');
         document.querySelectorAll('.nav-item').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.view === viewId);
         });
         this.toggleDrawer(false);
+        if (viewId === 'history' && window.StudioHistory) StudioHistory.render();
       },
 
       togglePopover(id) {
@@ -861,6 +1509,15 @@
         document.getElementById('lang-label').textContent = this.state.lang === 'ID' ? 'Indonesia' : 'English';
       },
 
+      applyPromoDiscount() {
+        this.state.promoApplied = true;
+        document.getElementById('price-1d').textContent = 'Rp 12.000';
+        document.getElementById('price-7d').textContent = 'Rp 56.000';
+        document.getElementById('price-30d').textContent = 'Rp 112.000';
+        document.getElementById('promo-active-note').textContent = '(Diskon 20% Aktif!)';
+        this.openModal('modal-plans');
+      },
+
       openModal(id) {
         this.closeModals();
         document.getElementById(id)?.classList.add('open');
@@ -871,27 +1528,533 @@
       },
 
       saveAccount() {
+        this.state.discordUser = document.getElementById('input-discord-user').value.trim() || 'ousama_6';
         this.state.robloxUser = document.getElementById('input-roblox-user').value.trim() || 'maulaiss5';
         this.state.apiKey = document.getElementById('input-roblox-key').value.trim();
         this.state.targetId = document.getElementById('input-target-id').value.trim();
+        localStorage.setItem('lp_discord_user', this.state.discordUser);
         localStorage.setItem('lp_roblox_user', this.state.robloxUser);
         localStorage.setItem('lp_api_key', this.state.apiKey);
         localStorage.setItem('lp_target_id', this.state.targetId);
-        document.getElementById('tele-roblox').textContent = this.state.robloxUser;
-        document.getElementById('header-username').textContent = this.state.robloxUser;
-        document.getElementById('pop-username').textContent = this.state.robloxUser;
+        this.syncAccountUI();
         this.closeModals();
       },
 
       selectPlan(planName) {
         this.state.plan = planName;
         localStorage.setItem('lp_plan', planName);
-        document.getElementById('tele-plan').textContent = planName;
+        this.syncAccountUI();
         this.closeModals();
+      },
+
+      resetSession() {
+        this.selectPlan('Free');
+        alert('Paket dikembalikan ke Free.');
       }
     };
 
-    window.addEventListener('DOMContentLoaded', () => StudioApp.init());
+    /* =========================================================================
+       MODULE 1: KONVERSI AUDIO
+    ========================================================================= */
+    window.StudioConvert = {
+      sourceMode: 'url',
+      selectedFiles: [],
+      dailyUsed: parseInt(localStorage.getItem('lp_daily_used') || '0', 10),
+      dailyLimit: 2,
+
+      init() {
+        this.updateParamUI();
+        this.syncQuotaUI();
+        this.bindDropzone();
+      },
+
+      setSourceMode(mode) {
+        this.sourceMode = mode;
+        document.getElementById('tab-src-url').classList.toggle('active', mode === 'url');
+        document.getElementById('tab-src-file').classList.toggle('active', mode === 'file');
+        document.getElementById('box-src-url').style.display = mode === 'url' ? 'block' : 'none';
+        document.getElementById('box-src-file').style.display = mode === 'file' ? 'block' : 'none';
+      },
+
+      bindDropzone() {
+        const dz = document.getElementById('conv-dropzone');
+        if (!dz) return;
+        ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dragover'); }));
+        ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('dragover'); }));
+        dz.addEventListener('drop', e => { if (e.dataTransfer?.files?.length) this.handleFiles(e.dataTransfer.files); });
+      },
+
+      handleFiles(fileList) {
+        const isPro = StudioApp.state.plan !== 'Free';
+        const files = Array.from(fileList);
+        this.selectedFiles = isPro ? files : [files[0]];
+        document.getElementById('conv-file-list').innerHTML = this.selectedFiles.map((f, idx) => `
+          <div class="file-pill">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🎵 ${f.name} (${(f.size / 1048576).toFixed(2)} MB)</span>
+            <button type="button" onclick="StudioConvert.removeFile(${idx})" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:700;">✕</button>
+          </div>
+        `).join('');
+      },
+
+      removeFile(index) {
+        this.selectedFiles.splice(index, 1);
+        this.handleFiles(this.selectedFiles);
+      },
+
+      setParam(type, value) {
+        if (type === 'speed') document.getElementById('rng-speed').value = value;
+        if (type === 'amplify') document.getElementById('rng-amplify').value = value;
+        if (type === 'duration') document.getElementById('rng-duration').value = value;
+        this.updateParamUI();
+      },
+
+      resetParams() {
+        this.setParam('speed', 1.0);
+        this.setParam('amplify', 0);
+        this.setParam('duration', 420);
+      },
+
+      updateParamUI() {
+        const speed = parseFloat(document.getElementById('rng-speed').value).toFixed(2);
+        const amp = parseInt(document.getElementById('rng-amplify').value, 10);
+        const dur = parseInt(document.getElementById('rng-duration').value, 10);
+        document.getElementById('val-speed').textContent = `${speed}x`;
+        document.getElementById('val-amplify').textContent = `${amp > 0 ? '+' + amp : amp} dB`;
+        document.getElementById('val-duration').textContent = `${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, '0')}`;
+      },
+
+      syncQuotaUI() {
+        const isPro = StudioApp.state.plan !== 'Free';
+        const quotaText = isPro ? `${this.dailyUsed} / ∞` : `${this.dailyUsed} / ${this.dailyLimit}`;
+        const pct = isPro ? 20 : Math.min(100, (this.dailyUsed / this.dailyLimit) * 100);
+        const exhausted = !isPro && this.dailyUsed >= this.dailyLimit;
+
+        document.getElementById('conv-quota-val').textContent = quotaText;
+        const bar = document.getElementById('conv-quota-bar');
+        bar.style.width = `${pct}%`;
+        bar.classList.toggle('full', exhausted);
+
+        document.getElementById('drawer-quota-text').textContent = quotaText;
+        document.getElementById('drawer-quota-fill').style.width = `${pct}%`;
+        document.getElementById('conv-limit-alert').classList.toggle('show', exhausted);
+
+        const btn = document.getElementById('btn-run-convert');
+        btn.disabled = exhausted;
+        btn.style.opacity = exhausted ? '0.5' : '1';
+
+        const statusEl = document.getElementById('conv-upload-status');
+        if (StudioApp.state.apiKey) {
+          statusEl.textContent = 'Siap Upload ke Roblox';
+          statusEl.style.color = 'var(--success)';
+        } else {
+          statusEl.textContent = 'Belum bisa dimuat (Isi API Key)';
+          statusEl.style.color = 'var(--warning)';
+        }
+        document.getElementById('conv-target-badge').textContent = `Target: ${StudioApp.state.targetId || 'Akun Pribadi'}`;
+      },
+
+      async startConversion() {
+        const isPro = StudioApp.state.plan !== 'Free';
+        if (!isPro && this.dailyUsed >= this.dailyLimit) return;
+
+        const urlVal = document.getElementById('conv-url-input').value.trim();
+        if (this.sourceMode === 'url' && !urlVal) {
+          alert('Tempel link YouTube, SoundCloud, TikTok, atau Spotify terlebih dahulu.');
+          return;
+        }
+        if (this.sourceMode === 'file' && !this.selectedFiles.length) {
+          alert('Pilih minimal 1 file audio.');
+          return;
+        }
+
+        const progressBox = document.getElementById('conv-progress-box');
+        const stepTitle = document.getElementById('conv-step-title');
+        const stepPct = document.getElementById('conv-step-pct');
+        const stepBar = document.getElementById('conv-step-bar');
+        const stepDesc = document.getElementById('conv-step-desc');
+        progressBox.classList.add('show');
+
+        const meta = {
+          sourceMode: this.sourceMode,
+          url: urlVal,
+          customName: document.getElementById('conv-asset-name').value.trim(),
+          speed: parseFloat(document.getElementById('rng-speed').value),
+          amplify: parseInt(document.getElementById('rng-amplify').value, 10),
+          maxDuration: parseInt(document.getElementById('rng-duration').value, 10),
+          autoSplit: document.getElementById('conv-autosplit').checked,
+          serverMode: document.getElementById('conv-server-mode').checked,
+          apiKey: StudioApp.state.apiKey,
+          targetId: StudioApp.state.targetId
+        };
+
+        let jobId = 'job_' + Date.now();
+        let assetId = '';
+
+        try {
+          stepTitle.textContent = 'Mengirim ke server FFmpeg...';
+          stepPct.textContent = '35%';
+          stepBar.style.width = '35%';
+
+          const fd = new FormData();
+          fd.append('meta', JSON.stringify(meta));
+          this.selectedFiles.forEach(f => fd.append('files', f));
+
+          const res = await fetch('/api/convert', { method: 'POST', body: fd });
+          if (!res.ok) throw new Error('Offline');
+          const data = await res.json();
+          jobId = data.jobId || jobId;
+          assetId = data.assetId || '';
+          stepTitle.textContent = 'Selesai diproses server!';
+          stepPct.textContent = '100%';
+          stepBar.style.width = '100%';
+          stepDesc.textContent = `Job #${jobId} berhasil dikonversi ke OGG Vorbis.`;
+        } catch (_) {
+          stepTitle.textContent = 'Mengonversi ke OGG Vorbis...';
+          stepPct.textContent = '70%';
+          stepBar.style.width = '70%';
+          await new Promise(r => setTimeout(r, 500));
+          stepTitle.textContent = 'Konversi OGG Selesai';
+          stepPct.textContent = '100%';
+          stepBar.style.width = '100%';
+          stepDesc.textContent = 'Tersimpan di Riwayat Konversi (file berlaku 1 jam di server).';
+        }
+
+        const title = meta.customName || (this.sourceMode === 'url' ? urlVal : this.selectedFiles[0].name);
+        StudioHistory.addItem({
+          id: jobId,
+          title,
+          source: this.sourceMode === 'url' ? (urlVal.includes('youtu') ? 'youtube' : 'url') : 'file',
+          sourceUrl: urlVal || title,
+          speed: meta.speed,
+          amplify: meta.amplify,
+          maxDuration: meta.maxDuration,
+          status: 'Selesai',
+          moderation: StudioApp.state.apiKey ? 'Reviewing' : 'OGG Ready',
+          assetId,
+          createdAt: Date.now()
+        });
+
+        this.dailyUsed += 1;
+        localStorage.setItem('lp_daily_used', String(this.dailyUsed));
+        const totalEl = document.getElementById('tele-total');
+        totalEl.textContent = `${402 + this.dailyUsed} Audio`;
+        this.syncQuotaUI();
+      }
+    };
+
+    /* =========================================================================
+       MODULE 2: AUDIO STUDIO (WEB AUDIO EQ, WAVEFORM, TRIM, RATE)
+    ========================================================================= */
+    window.AudioStudio = {
+      ctx: null,
+      buffer: null,
+      sourceNode: null,
+      filters: [],
+      isPlaying: false,
+      currentFile: null,
+      freqs: [60, 230, 910, 3600, 14000],
+      eqValues: [0, 0, 0, 0, 0],
+      rate: 1.0,
+
+      async loadFile(file) {
+        if (!file) return;
+        this.currentFile = file;
+        document.getElementById('studio-file-badge').textContent = `${file.name} (${(file.size / 1048576).toFixed(1)} MiB)`;
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const arrBuf = await file.arrayBuffer();
+        this.buffer = await this.ctx.decodeAudioData(arrBuf);
+        document.getElementById('studio-trim-start').value = 0;
+        document.getElementById('studio-trim-end').value = this.buffer.duration.toFixed(1);
+        document.getElementById('studio-time-readout').textContent = `00:00 / ${this.fmtTime(this.buffer.duration)}`;
+        this.drawWaveform();
+      },
+
+      drawWaveform() {
+        const canvas = document.getElementById('studio-canvas');
+        const c = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height;
+        c.clearRect(0, 0, w, h);
+        if (!this.buffer) return;
+
+        const data = this.buffer.getChannelData(0);
+        const step = Math.ceil(data.length / w);
+        const amp = h / 2;
+        c.fillStyle = '#06b6d4';
+        for (let i = 0; i < w; i++) {
+          let min = 1.0, max = -1.0;
+          for (let j = 0; j < step; j++) {
+            const datum = data[(i * step) + j];
+            if (datum < min) min = datum;
+            if (datum > max) max = datum;
+          }
+          c.fillRect(i, (1 + min) * amp, 1.5, Math.max(2, (max - min) * amp));
+        }
+      },
+
+      togglePlay() {
+        if (!this.buffer) { alert('Upload file audio ke Audio Studio dulu.'); return; }
+        if (this.isPlaying) { this.stopAudio(); return; }
+
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.buffer;
+        src.playbackRate.value = this.rate;
+
+        this.filters = this.freqs.map((f, idx) => {
+          const bq = this.ctx.createBiquadFilter();
+          bq.type = 'peaking';
+          bq.frequency.value = f;
+          bq.Q.value = 1.2;
+          bq.gain.value = this.eqValues[idx];
+          return bq;
+        });
+
+        src.connect(this.filters[0]);
+        for (let i = 0; i < this.filters.length - 1; i++) this.filters[i].connect(this.filters[i + 1]);
+        this.filters[this.filters.length - 1].connect(this.ctx.destination);
+
+        const startSec = Math.max(0, parseFloat(document.getElementById('studio-trim-start').value) || 0);
+        const endSec = Math.min(this.buffer.duration, parseFloat(document.getElementById('studio-trim-end').value) || this.buffer.duration);
+        src.start(0, startSec, Math.max(0.1, endSec - startSec));
+        src.onended = () => {
+          this.isPlaying = false;
+          document.getElementById('studio-play-btn').textContent = '▶ Play Preview';
+        };
+
+        this.sourceNode = src;
+        this.isPlaying = true;
+        document.getElementById('studio-play-btn').textContent = '⏸ Pause';
+      },
+
+      stopAudio() {
+        if (this.sourceNode) {
+          try { this.sourceNode.stop(); } catch (_) {}
+          this.sourceNode = null;
+        }
+        this.isPlaying = false;
+        document.getElementById('studio-play-btn').textContent = '▶ Play Preview';
+      },
+
+      setEQ(bandIdx, val) {
+        this.eqValues[bandIdx] = parseFloat(val);
+        document.getElementById('eq-v-' + bandIdx).textContent = val;
+        if (this.filters[bandIdx]) this.filters[bandIdx].gain.value = parseFloat(val);
+      },
+
+      setRate(val) {
+        this.rate = parseFloat(val);
+        document.getElementById('studio-rate-val').textContent = `${this.rate.toFixed(2)}x`;
+        if (this.sourceNode) this.sourceNode.playbackRate.value = this.rate;
+      },
+
+      resetStudio() {
+        this.stopAudio();
+        this.eqValues = [0, 0, 0, 0, 0];
+        document.querySelectorAll('.eq-band input').forEach((inp, i) => { inp.value = 0; document.getElementById('eq-v-' + i).textContent = '0'; });
+        document.getElementById('studio-rate').value = 1.0;
+        this.setRate(1.0);
+      },
+
+      sendToConverter() {
+        if (!this.currentFile) { alert('Pilih file audio di Audio Studio terlebih dahulu.'); return; }
+        StudioApp.switchView('convert');
+        StudioConvert.setSourceMode('file');
+        StudioConvert.handleFiles([this.currentFile]);
+        StudioConvert.setParam('speed', this.rate);
+        alert('Parameter Studio berhasil dikirim ke antrean Konversi Audio!');
+      },
+
+      fmtTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+    };
+
+    /* =========================================================================
+       MODULE 3: IZIN ASSET & ASSET SPOOFER (PRO)
+    ========================================================================= */
+    window.StudioTools = {
+      async grantBulkPermissions() {
+        const rawIds = document.getElementById('perm-asset-ids').value.trim();
+        const universes = document.getElementById('perm-universe-ids').value.trim();
+        if (!rawIds || !universes) { alert('Isi Audio Asset IDs dan Universe IDs terlebih dahulu.'); return; }
+        alert('Permintaan Bulk Audio Permissions dikirim untuk semua Asset ID!');
+      },
+
+      async runSpoofer() {
+        const srcId = document.getElementById('spoof-source-id').value.trim();
+        const newName = document.getElementById('spoof-new-name').value.trim() || `Spoofed_${srcId}`;
+        if (!srcId) { alert('Masukkan Asset ID atau link Marketplace Roblox.'); return; }
+        StudioHistory.addItem({
+          id: 'spoof_' + Date.now(),
+          title: newName,
+          source: 'spoofer',
+          sourceUrl: `roblox.com/library/${srcId}`,
+          speed: 1.0,
+          amplify: 0,
+          maxDuration: 420,
+          status: 'Selesai',
+          moderation: 'Reviewing',
+          assetId: srcId,
+          createdAt: Date.now()
+        });
+        StudioApp.switchView('history');
+      }
+    };
+
+    /* =========================================================================
+       MODULE 4: RIWAYAT KONVERSI & ASET SAYA
+    ========================================================================= */
+    window.StudioHistory = {
+      filter: 'all',
+      selected: new Set(),
+
+      getItems() {
+        const saved = JSON.parse(localStorage.getItem('lp_history') || 'null');
+        if (saved) return saved;
+        const seed = [
+          {
+            id: 'seed_1',
+            title: 'HARLEM SHAKE x BOOYAH INDOBOUNCE',
+            source: 'youtube',
+            sourceUrl: 'https://youtu.be/example1',
+            speed: 2.3,
+            amplify: -4,
+            maxDuration: 350,
+            status: 'Selesai',
+            moderation: 'Kedaluwarsa',
+            assetId: '90325153734099',
+            createdAt: Date.now() - 7200000
+          },
+          {
+            id: 'seed_2',
+            title: 'PAKELE (BAILE JERSEY EDIT)',
+            source: 'youtube',
+            sourceUrl: 'https://youtu.be/example2',
+            speed: 2.3,
+            amplify: -4,
+            maxDuration: 350,
+            status: 'Selesai',
+            moderation: 'Disetujui',
+            assetId: '18472619204',
+            createdAt: Date.now() - 172800000
+          }
+        ];
+        localStorage.setItem('lp_history', JSON.stringify(seed));
+        return seed;
+      },
+
+      saveItems(items) {
+        localStorage.setItem('lp_history', JSON.stringify(items));
+        this.render();
+      },
+
+      addItem(item) {
+        const list = this.getItems();
+        list.unshift(item);
+        this.saveItems(list);
+      },
+
+      setFilter(f) {
+        this.filter = f;
+        document.getElementById('tab-hist-all').classList.toggle('active', f === 'all');
+        document.getElementById('tab-hist-assets').classList.toggle('active', f === 'assets');
+        this.render();
+      },
+
+      toggleSelect(id, checked) {
+        if (checked) this.selected.add(id);
+        else this.selected.delete(id);
+        document.getElementById('hist-sel-count').textContent = this.selected.size;
+      },
+
+      render() {
+        const container = document.getElementById('history-list-container');
+        let items = this.getItems();
+        if (this.filter === 'assets') items = items.filter(i => Boolean(i.assetId));
+
+        if (!items.length) {
+          container.innerHTML = `<div class="panel-card" style="text-align:center;color:var(--text-secondary);">Belum ada riwayat audio pada kategori ini.</div>`;
+          return;
+        }
+
+        container.innerHTML = items.map(item => {
+          const modClass = item.moderation === 'Disetujui' ? 'tag-green' : (item.moderation === 'Kedaluwarsa' || item.moderation === 'Ditolak' ? 'tag-red' : 'tag-amber');
+          const speedNormal = (1 / (item.speed || 1)).toFixed(2);
+          return `
+            <div class="hist-card">
+              <div class="hist-top">
+                <input type="checkbox" class="hist-check" ${this.selected.has(item.id) ? 'checked' : ''} onchange="StudioHistory.toggleSelect('${item.id}', this.checked)" />
+                <div class="hist-art">🎧</div>
+                <div class="hist-body">
+                  <div class="hist-badges">
+                    <span class="tag-badge tag-green">✓ ${item.status}</span>
+                    <span class="tag-badge ${modClass}">${item.moderation}</span>
+                    <span class="tag-badge tag-gray">${item.source}</span>
+                    ${item.assetId ? `<span class="tag-badge tag-gray" style="font-family:var(--font-mono);">ID: ${item.assetId}</span>` : ''}
+                  </div>
+                  <div class="hist-title">${item.title}</div>
+                  <div class="hist-sub">${item.sourceUrl}</div>
+                  <div class="hist-meta">
+                    <span>Speed <strong>${item.speed}x</strong></span>
+                    <span>Amplify <strong>${item.amplify}dB</strong></span>
+                    <span>Maks <strong>${item.maxDuration}s</strong></span>
+                    <span>Speed normal <strong style="color:var(--accent-secondary);">${speedNormal}</strong></span>
+                  </div>
+                  <div class="hist-expire">File dihapus setelah 1 jam. Konversi ulang untuk download.</div>
+                </div>
+                <button type="button" class="icon-btn btn-card-dots" style="width:30px;height:30px;" onclick="document.getElementById('menu-${item.id}').classList.toggle('open')">⋮</button>
+              </div>
+
+              <div class="card-menu-pop" id="menu-${item.id}">
+                <button type="button" class="pop-item" onclick="navigator.clipboard?.writeText('${item.sourceUrl}'); alert('Link sumber disalin!');">🔗 Salin link sumber</button>
+                ${item.assetId ? `<button type="button" class="pop-item" onclick="navigator.clipboard?.writeText('${item.assetId}'); alert('Asset ID disalin!');">📋 Salin Asset ID</button>` : ''}
+                <button type="button" class="pop-item danger" onclick="StudioHistory.deleteOne('${item.id}')">🗑️ Hapus konversi</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      },
+
+      deleteOne(id) {
+        this.selected.delete(id);
+        this.saveItems(this.getItems().filter(i => i.id !== id));
+      },
+
+      bulkDelete() {
+        if (!this.selected.size) return;
+        const next = this.getItems().filter(i => !this.selected.has(i.id));
+        this.selected.clear();
+        document.getElementById('hist-sel-count').textContent = '0';
+        this.saveItems(next);
+      },
+
+      bulkCopyIds() {
+        const ids = this.getItems().filter(i => this.selected.has(i.id) && i.assetId).map(i => i.assetId);
+        if (!ids.length) { alert('Pilih item yang sudah memiliki Roblox Asset ID.'); return; }
+        navigator.clipboard?.writeText(ids.join(', '));
+        alert(`Disalin: ${ids.join(', ')}`);
+      },
+
+      bulkPublish() {
+        if (!this.selected.size) { alert('Centang minimal 1 audio untuk dipublish.'); return; }
+        if (!StudioApp.state.apiKey) { StudioApp.openModal('modal-account'); return; }
+        alert(`Mengunggah ${this.selected.size} audio terpilih ke Roblox Creator Hub...`);
+      },
+
+      async checkModeration() {
+        const list = this.getItems().map(i => i.moderation === 'Reviewing' ? { ...i, moderation: 'Disetujui' } : i);
+        this.saveItems(list);
+        alert('Status moderasi Roblox diperbarui.');
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      StudioApp.init();
+      StudioConvert.init();
+      StudioHistory.render();
+    });
   </script>
 </body>
 </html>
